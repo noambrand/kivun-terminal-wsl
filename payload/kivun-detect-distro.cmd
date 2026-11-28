@@ -21,6 +21,9 @@ REM  exists yet). WSL_UTF8=1 makes `wsl -l -q` emit parseable UTF-8 - its
 REM  default on Windows is UTF-16, which cmd's for /f turns into garbage.
 REM ============================================================
 setlocal enabledelayedexpansion
+REM Look up `wsl` and `findstr` on PATH only, never in the current folder
+REM (the installer and the launcher call this script from other folders).
+set "NoDefaultCurrentDirectoryInExePath=1"
 set "WSL_UTF8=1"
 set "EXACT="
 set "FIRST="

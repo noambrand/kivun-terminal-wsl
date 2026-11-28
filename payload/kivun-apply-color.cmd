@@ -1,4 +1,7 @@
 @echo off
+REM Look up programs called by bare name (chcp, wsl) on PATH only, never in
+REM the current folder - same setting as kivun-terminal.bat, first command.
+set "NoDefaultCurrentDirectoryInExePath=1"
 REM UTF-8, same reason as kivun-terminal.bat: this script wslpath-converts its
 REM own install directory, which breaks if that path has non-ASCII characters
 REM and the console is on the OEM codepage.

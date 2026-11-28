@@ -16,6 +16,10 @@ REM  Download them on any working PC, copy this whole folder over
 REM  (USB is fine), then RIGHT-CLICK this file > Run as administrator.
 REM ============================================================
 setlocal enableextensions
+REM Look up net, dism, msiexec and findstr on PATH only, never in this
+REM script's own folder (it is often Downloads or a USB stick, and the
+REM script cd's into it below).
+set "NoDefaultCurrentDirectoryInExePath=1"
 set "HERE=%~dp0"
 cd /d "%HERE%" 2>nul
 set "WSL=%WINDIR%\System32\wsl.exe"
