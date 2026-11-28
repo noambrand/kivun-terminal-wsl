@@ -167,7 +167,7 @@ Secondary cause: NSIS's `nsExec::ExecToLog` can deadlock when the child produces
 The installer now:
 
 - Runs apt as root (`wsl -d Ubuntu -u root`) - no sudo, no password prompt.
-- Redirects apt output into `/tmp/kivun-apt.log` and uses `nsExec::Exec` (no output capture) - no buffer deadlock.
+- Redirects apt output into `/var/log/kivun-apt.log` and uses `nsExec::Exec` (no output capture) - no buffer deadlock.
 - Splits the install into 6 small steps so Cancel stays usable between steps.
 
 If you still hit it after old builds, kill the stuck job and the installer:

@@ -83,7 +83,8 @@ VIAddVersionKey "LegalCopyright" "(C) 2026 ${PRODUCT_PUBLISHER}"
 ; Previously the installer wrote NO log to the Windows filesystem, so a
 ; failure in the WSL section (e.g. "WSL not installed") left the user with
 ; only a transient MessageBox and nothing to send to support. The apt steps
-; log inside WSL (/tmp/kivun-*.log) but those don't exist until WSL works.
+; log inside WSL (/var/log/kivun-apt.log, /tmp/kivun-claude.log) but those
+; don't exist until WSL works.
 ; Mirror the launcher's logging (payload/kivun-terminal.bat writes
 ; %LOCALAPPDATA%\Kivun-WSL\LAUNCH_LOG.txt) on the installer side.
 ; =================================================================
@@ -589,16 +590,16 @@ Section "Konsole + window tools" SEC_KONSOLE
   ${EndIf}
 
   DetailPrint "[1/7] Updating package lists (~30-60 seconds)..."
-  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "apt-get update -qq -y > /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "apt-get update -qq -y > /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Ubuntu packages couldn't be updated (code $0).$\r$\n$\r$\nMost common cause: the installer wasn't run as Administrator, or Ubuntu/WSL isn't fully set up yet. Close this, RIGHT-CLICK the installer -> 'Run as administrator', and run it again (reboot first if WSL was just installed).$\r$\n$\r$\nLess commonly: Ubuntu has no internet. Check the log: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nClick OK to continue anyway, or Cancel to abort." IDOK konsole_ok_1
+    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Ubuntu packages couldn't be updated (code $0).$\r$\n$\r$\nMost common cause: the installer wasn't run as Administrator, or Ubuntu/WSL isn't fully set up yet. Close this, RIGHT-CLICK the installer -> 'Run as administrator', and run it again (reboot first if WSL was just installed).$\r$\n$\r$\nLess commonly: Ubuntu has no internet. Check the log: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nClick OK to continue anyway, or Cancel to abort." IDOK konsole_ok_1
       Abort "Cancelled by user."
     konsole_ok_1:
   ${EndIf}
 
   DetailPrint "[2/7] Installing wmctrl (~20-40 seconds)..."
-  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wmctrl >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wmctrl >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install wmctrl (code $0).$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_2
@@ -607,7 +608,7 @@ Section "Konsole + window tools" SEC_KONSOLE
   ${EndIf}
 
   DetailPrint "[3/7] Installing xdotool (~20-40 seconds)..."
-  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xdotool >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xdotool >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install xdotool (code $0).$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_3
@@ -624,7 +625,7 @@ Section "Konsole + window tools" SEC_KONSOLE
   ; Konsole is an X11 client, so layout switching is driven by setxkbmap on the
   ; X server instead of by WSLg/Windows. Without it the toggle silently no-ops
   ; (the v1.5.11 "language not switching" regression, found on the resolute box).
-  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq x11-utils x11-xserver-utils x11-xkb-utils fonts-noto-color-emoji fonts-freefont-ttf >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq x11-utils x11-xserver-utils x11-xkb-utils fonts-noto-color-emoji fonts-freefont-ttf >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install x11-utils (code $0).$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_4
@@ -643,7 +644,7 @@ Section "Konsole + window tools" SEC_KONSOLE
   ; Hebrew font and forcing the FreeMono fallback. We try "culmus" first, then
   ; "fonts-culmus". Best-effort: if both fail, FreeMono still renders Hebrew, so
   ; we only note it in the log — no error dialog, no Abort.
-  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq culmus >> /tmp/kivun-apt.log 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-culmus >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq culmus >> /var/log/kivun-apt.log 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-culmus >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     DetailPrint "      Note: Culmus (Miriam Mono CLM) did not install; Hebrew will use FreeMono. Non-fatal."
@@ -662,10 +663,10 @@ Section "Konsole + window tools" SEC_KONSOLE
     DetailPrint "      Node already present, skipping apt install."
   ${Else}
     DetailPrint "      Node missing, installing nodejs + npm via apt..."
-    nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs npm >> /tmp/kivun-apt.log 2>&1"'
+    nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs npm >> /var/log/kivun-apt.log 2>&1"'
     Pop $0
     ${If} $0 != 0
-      MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Node.js + npm (code $0).$\r$\n$\r$\nThe statusline at the bottom of Claude Code TUI won't work without Node.$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nClick OK to continue (you can install manually later), or Cancel to abort." IDOK konsole_ok_node
+      MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Node.js + npm (code $0).$\r$\n$\r$\nThe statusline at the bottom of Claude Code TUI won't work without Node.$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nClick OK to continue (you can install manually later), or Cancel to abort." IDOK konsole_ok_node
         Abort "Cancelled by user."
       konsole_ok_node:
     ${EndIf}
@@ -674,19 +675,19 @@ Section "Konsole + window tools" SEC_KONSOLE
   DetailPrint "[6/7] Downloading Konsole + KDE dependencies..."
   DetailPrint "      (3-8 minutes. Downloads ~300MB of packages.)"
   DetailPrint "      The installer is working - please be patient."
-  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --download-only konsole >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --download-only konsole >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to download Konsole packages (code $0).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_5
+    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to download Konsole packages (code $0).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_5
       Abort "Cancelled by user."
     konsole_ok_5:
   ${EndIf}
 
   DetailPrint "[7/7] Unpacking and configuring Konsole (~2-4 minutes)..."
-  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq konsole >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq konsole >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Konsole (code $0).$\r$\n$\r$\nIf earlier package steps also failed, the usual cause is the installer not being run as Administrator (right-click -> 'Run as administrator' and run it again).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nYou can retry later via:$\r$\n  wsl -d $DISTRO -u root -- apt-get install -y konsole$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_6
+    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Konsole (code $0).$\r$\n$\r$\nIf earlier package steps also failed, the usual cause is the installer not being run as Administrator (right-click -> 'Run as administrator' and run it again).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nYou can retry later via:$\r$\n  wsl -d $DISTRO -u root -- apt-get install -y konsole$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_6
       Abort "Cancelled by user."
     konsole_ok_6:
   ${Else}
@@ -736,7 +737,7 @@ Section "Claude Code CLI" SEC_CLAUDE
       ; ("no write permission to npm prefix") and users were frozen on an old
       ; version. A user-owned prefix keeps auto-update working; this matches
       ; `claude /doctor`'s own remediation. NSIS: '' is a literal single quote.
-      nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -lc "apt-get install -y -qq nodejs npm >> /tmp/kivun-claude.log 2>&1"'
+      nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -lc "apt-get install -y -qq nodejs npm >> /var/log/kivun-apt.log 2>&1"'
       Pop $0
       nsExec::Exec '"$WSL_EXE" -d $DISTRO -- bash -lc "mkdir -p $HOME/.npm-global && npm config set prefix $HOME/.npm-global >> /tmp/kivun-claude.log 2>&1"'
       Pop $0

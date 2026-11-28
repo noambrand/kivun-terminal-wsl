@@ -530,6 +530,15 @@ jobs:
           echo "$init" | grep -q 'StrCpy \$WSL_EXE "\$WINDIR\\Sysnative\\wsl.exe"' \
             || { echo "FAIL: .onInit does not prefer Sysnative\\wsl.exe"; exit 1; }
           echo "PASS: every nsExec program is started by full path"
+          # Commands run as root inside WSL write their output to a root-owned
+          # folder (/var/log), never to a fixed name in the shared /tmp.
+          roottmp=$(tr -d '\r' < "$NSI" | grep -nE "^[[:space:]]*nsExec::.*-u root .*/tmp/" || true)
+          if [ -n "$roottmp" ]; then
+            echo "FAIL: a root nsExec command writes to /tmp:"; echo "$roottmp"; exit 1
+          fi
+          [ "$(grep -c '/var/log/kivun-apt.log' "$NSI")" -ge 9 ] \
+            || { echo "FAIL: root apt steps no longer log to /var/log/kivun-apt.log"; exit 1; }
+          echo "PASS: root apt output goes to /var/log/kivun-apt.log"
 
       - name: Verify v1.5.8 distro-reuse + window-visible + diagnostics-desktop invariants
         run: |

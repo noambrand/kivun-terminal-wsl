@@ -160,7 +160,7 @@ wsl --shutdown
 
 <ul dir="rtl">
 <li>بشغّل apt كـ root (<code>wsl -d Ubuntu -u root</code>) — ولا sudo، ولا سؤال كلمة سر.</li>
-<li>بحوّل output الـ apt لـ <code>/tmp/kivun-apt.log</code> وبستخدم <code>nsExec::Exec</code> (بدون output capture) — ولا buffer deadlock.</li>
+<li>بحوّل output الـ apt لـ <code>/var/log/kivun-apt.log</code> وبستخدم <code>nsExec::Exec</code> (بدون output capture) — ولا buffer deadlock.</li>
 <li>بقسّم التثبيت لـ 6 خطوات صغيرة عشان زر Cancel يضل قابل للاستخدام بين الخطوات.</li>
 </ul>
 
