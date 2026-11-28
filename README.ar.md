@@ -36,7 +36,7 @@
 
 <p align="center">
   <a href="#quick-start">البداية السريعة</a> &bull;
-  <a href="#why-kivun-terminal">ليش Kivun Terminal؟</a> &bull;
+  <a href="#kivun-terminal-or-launchpad-cli">Kivun أم Launchpad؟</a> &bull;
   <a href="#bidi-wrapper">BiDi Wrapper</a> &bull;
   <a href="#architecture">البنية</a> &bull;
   <a href="#configuration">الإعدادات</a> &bull;
@@ -46,28 +46,39 @@
 
 ---
 
-> 💡 **بتشتغل بالإنجليزي بس (LTR)؟** جرّب المشروع الأخ **[ClaudeCode Launchpad CLI](https://github.com/noambrand/kivun-terminal)** - نفس فكرة المُشغّل، إقلاع أسرع (~2 ثانية)، وما بدك WSL. Kivun Terminal هو الخيار الصح لما بدك عرض RTL/BiDi للعبري، العربي، الفارسي وغيرهم.
+## Kivun Terminal أم Launchpad CLI؟ <a id="kivun-terminal-or-launchpad-cli"></a>
 
-## ليش Kivun Terminal؟ <a id="why-kivun-terminal"></a>
+**لمعظم المستخدمين، الخيار الموصى به هو [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI)**، من المطوّر نفسه. يعمل على Windows وmacOS بلا WSL وبلا صلاحيات المدير، ويثبّت Claude Code أو Codex أو GitHub Copilot أو Antigravity، وعلى Windows يعرض ردود Claude بالعبرية والعربية والفارسية من اليمين إلى اليسار.
+
+اختر Kivun Terminal فقط إذا كان أحد هذه الشروط ضرورياً:
+
+<ul dir="rtl">
+<li><strong>تعمل على حاسوب Linux.</strong> يُثبَّت Kivun عبر apt أو dnf أو pacman أو zypper. لا توجد نسخة Linux من Launchpad.</li>
+<li><strong>على Windows، يجب أن يعمل Claude Code داخل Ubuntu (WSL2)</strong>، مع أدوات Linux ومساراتها، في نافذة Konsole.</li>
+<li><strong>يجب أن يشمل الاتجاه من اليمين إلى اليسار الشاشة كلها</strong>، بما فيها مخرجات الأدوات ونوافذ الأسئلة وطلبات الإذن وصندوق الإدخال، لا ردود Claude وحدها. والنص المكتوب من اليمين إلى اليسار الذي تنسخه بالفأرة يُلصق بالترتيب الصحيح.</li>
+</ul>
 
 <table dir="rtl">
 <thead>
 <tr><th></th><th>Launchpad CLI</th><th>Kivun Terminal</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>نص عبري / عربي / فارسي محاذاة لليمين</strong></td><td>❌ بيطلع محاذي لليسار</td><td>✅ بيتحاذى لليمين متل ما لازم</td></tr>
-<tr><td><strong>إنجليزي/كود مخلوط داخل جملة عبرية</strong></td><td>❌ الكلمات بتنزاح للحافة الغلط</td><td>✅ الكلمات بتنزل في المكان الصح بالجملة</td></tr>
-<tr><td><strong>لغات RTL المدعومة</strong></td><td>0</td><td>11 (عبري، عربي، فارسي، أردو، باشتو، كردي، داري، أويغوري، سندي، يديش، سرياني)</td></tr>
-<tr><td><strong>شريط حالة حي</strong> (الموديل، نسبة الـ context، الاستهلاك)</td><td>✅</td><td>✅</td></tr>
-<tr><td><strong>ثيم Kivun بالأزرق الفاتح</strong></td><td>✅ Windows Terminal</td><td>✅ Konsole</td></tr>
-<tr><td><strong>كبسة يمين "Open with…" على فولدر</strong></td><td>✅ Windows Explorer</td><td>✅ Windows Explorer + مدراء ملفات Linux</td></tr>
-<tr><td><strong>برفايلز بأسماء لكل مشروع</strong> (فولدر + موديل + flags + متغيرات بيئة + slash-commands عند الإقلاع)</td><td>✅ v2.6.0 - صف chips فوق الـ picker، اضغط للتبديل؛ <code>ANTHROPIC_API_KEY</code> وغيره مخفي بالمعاينة افتراضياً</td><td>✅ <strong>🆕 v1.4.0</strong> - صف chips فوق الـ picker؛ <code>ANTHROPIC_API_KEY</code>/<code>DEBUG</code>/<code>MCP_*</code> لكل برفايل بتنتقل عبر <code>WSLENV</code>؛ مخفية بالمعاينة افتراضياً</td></tr>
-<tr><td><strong>وقت الإقلاع</strong></td><td>~2 ثانية</td><td>~6 ثوان</td></tr>
-<tr><td><strong>حجم التثبيت على Windows</strong></td><td>~150 MB</td><td>~2 GB (شامل Ubuntu + Konsole)</td></tr>
-<tr><td><strong>دعم macOS</strong></td><td>✅</td><td>❌ انتهى من v1.2.4 (مفيش واجهة طرفية أصلية على Mac بتتعامل مع عبري+إنجليزي مخلوطين - شوف <a href="mac/README.md"><code>mac/README.md</code></a>)</td></tr>
-<tr><td><strong>دعم Linux</strong></td><td>❌</td><td>✅ apt / dnf / pacman / zypper</td></tr>
+<tr><td><strong>Windows</strong></td><td>✅ يعمل في Windows Terminal، بلا صلاحيات المدير</td><td>✅ يشغّل Claude Code داخل Ubuntu على WSL2، في نافذة Konsole. إذا لم يكن WSL مثبّتاً، يطلب المثبّت صلاحيات المدير وإعادة تشغيل الجهاز لإضافته</td></tr>
+<tr><td><strong>macOS</strong></td><td>✅ Claude Code</td><td>❌</td></tr>
+<tr><td><strong>Linux</strong></td><td>❌</td><td>✅ apt / dnf / pacman / zypper</td></tr>
+<tr><td><strong>وكلاء الذكاء الاصطناعي</strong></td><td>Claude Code، وعلى Windows أيضاً Codex وGitHub Copilot وAntigravity</td><td>Claude Code</td></tr>
+<tr><td><strong>Claude يسلّم العمل إلى Codex</strong> (<code>/codex:review</code>، <code>/codex:rescue</code>)</td><td>✅ على Windows</td><td>❌</td></tr>
+<tr><td><strong>ردود Claude بالعبرية والعربية والفارسية من اليمين إلى اليسار</strong></td><td>✅ على Windows، مع Claude Code، ومعها معاينة فوق صندوق الإدخال أثناء الكتابة</td><td>✅</td></tr>
+<tr><td><strong>من اليمين إلى اليسار أيضاً في مخرجات الأدوات ونوافذ الأسئلة وصندوق الإدخال</strong></td><td>❌</td><td>✅</td></tr>
+<tr><td><strong>نسخ النص المكتوب من اليمين إلى اليسار</strong></td><td>الأمر <code>/copy</code> ينسخ آخر رد من Claude نصاً نظيفاً</td><td>النسخ بالفأرة يحافظ على الترتيب الصحيح</td></tr>
+<tr><td><strong>شريط حالة حي</strong></td><td>الموديل، والـ context، والـ tokens، وحدود Session وWeekly مع عدّ تنازلي واليوم والساعة الدقيقين لكل إعادة ضبط، وخطتك، وإصدار Claude Code</td><td>الموديل، والـ context، والـ tokens، وحدود Session وWeekly مع عدّ تنازلي لكل إعادة ضبط</td></tr>
+<tr><td><strong>تنبيهات صوتية</strong></td><td>4 تنبيهات، عادية أو مضحكة، بـ 11 صوتاً</td><td>4 تنبيهات، عادية أو مضحكة، بصوت واحد</td></tr>
+<tr><td><strong>اختيار المجلد، والملفات الشخصية بأسماء، ولون الطرفية، و"Open with" بالنقر الأيمن</strong></td><td>✅</td><td>✅</td></tr>
+<tr><td><strong>المتابعة التلقائية بعد إعادة ضبط حد الـ 5 ساعات</strong> (اختياري)</td><td>✅</td><td>✅</td></tr>
 </tbody>
 </table>
+
+<p><strong><a href="https://github.com/noambrand/Launchpad-CLI">تنزيل Launchpad CLI ←</a></strong></p>
 
 > التفاصيل التقنية (BiDi wrapper، حقن RLM، حلول Konsole 23.x، إلخ) موجودة بباقي الـ README وفي [`docs/`](docs/) لأي حدا بدّو يعمّق.
 

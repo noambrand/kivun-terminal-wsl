@@ -69,19 +69,9 @@ See [README_INSTALLATION.md](README_INSTALLATION.md) for full options and [TROUB
 - Right-click Windows Explorer integration ("Open with Kivun Terminal")
 - `python3-xlib` + `python3-pil` (used to set the Konsole window icon under WSLg)
 
-### How it's different from the LTR sister project
+### Kivun Terminal or Launchpad CLI?
 
-| | Launchpad CLI v2.6.5 | Kivun Terminal v1.5.18 |
-|---|---|---|
-| **Runtime** | Windows Terminal (native) | WSL2 + Ubuntu + Konsole |
-| **RTL/BiDi rendering** | LTR only | Full RTL + line-start RLM fix for Claude's bullet-line direction bug ([anthropics/claude-code#39881](https://github.com/anthropics/claude-code/issues/39881)) |
-| **Supported RTL languages** | 0 | 11 (hebrew, arabic, persian, urdu, pashto, kurdish, dari, uyghur, sindhi, azerbaijani, +) |
-| **Linux + macOS** | macOS only (Linux planned) | Linux (apt/dnf/pacman/zypper). macOS deprecated as of v1.2.4 — see [`mac/README.md`](../mac/README.md). |
-| **Startup time** | ~2 s | ~6 s (Konsole launch) |
-| **Statusline** | Yes | Yes (model, context %, session/weekly limits) |
-| **Install footprint** | ~150 MB | ~2 GB (WSL + Ubuntu) |
-
-> Looking for the LTR-only sister project? See [ClaudeCode Launchpad CLI](https://github.com/noambrand/kivun-terminal) - faster startup, no WSL needed.
+For most people, the recommended choice is [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI), by the same author. It runs on Windows and macOS without WSL, and on Windows shows Claude's Hebrew, Arabic and Persian replies right to left. Choose Kivun Terminal only when you work on Linux, when Claude Code has to run inside Ubuntu (WSL2) on Windows, or when right to left has to cover the whole screen, including tool output, question boxes and the input box. The comparison table is in the [main README](../README.md#kivun-terminal-or-launchpad-cli).
 
 ### What's new in v1.5.18
 
