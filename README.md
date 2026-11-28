@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> &bull;
-  <a href="#why-kivun-terminal">Why Kivun Terminal?</a> &bull;
+  <a href="#kivun-terminal-or-launchpad-cli">Kivun or Launchpad?</a> &bull;
   <a href="#bidi-wrapper">BiDi Wrapper</a> &bull;
   <a href="#architecture">Architecture</a> &bull;
   <a href="#configuration">Configuration</a> &bull;
@@ -50,23 +50,32 @@
 
 ## English
 
-> 💡 **Working in English (LTR) only?** Check out the sister project **[ClaudeCode Launchpad CLI](https://github.com/noambrand/kivun-terminal)** - same launcher concept, faster startup (~2 s), no WSL needed. Kivun Terminal is the right pick when you need RTL/BiDi rendering for Hebrew, Arabic, Persian, etc.
+## Kivun Terminal or Launchpad CLI?
 
-## Why Kivun Terminal?
+**For most people, the recommended choice is [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI)**, by the same author. It runs on Windows and macOS without WSL or administrator rights, sets up Claude Code, Codex, GitHub Copilot or Antigravity, and on Windows shows Claude's Hebrew, Arabic and Persian replies right to left.
+
+Choose Kivun Terminal only when one of these is a must:
+
+- **You work on a Linux desktop.** Kivun installs with apt, dnf, pacman or zypper. Launchpad has no Linux version.
+- **On Windows, Claude Code has to run inside Ubuntu (WSL2)**, with Linux tools and paths, in a Konsole window.
+- **Right to left has to cover the whole screen**, not only Claude's replies: tool output, question boxes, permission prompts and the input box. Right-to-left text you copy with the mouse also pastes in the right order.
 
 |  | Launchpad CLI | Kivun Terminal |
 |---|---|---|
-| **Hebrew / Arabic / Persian text right-aligned** | ❌ shows left-aligned | ✅ aligns to the right where it belongs |
-| **English/code mixed inside a Hebrew sentence** | ❌ words pushed to the wrong edge | ✅ words land at the correct position in the sentence |
-| **Supported RTL languages** | 0 | 11 (Hebrew, Arabic, Persian, Urdu, Pashto, Kurdish, Dari, Uyghur, Sindhi, Yiddish, Syriac) |
-| **Live status bar** (model, context %, usage) | ✅ | ✅ |
-| **Light-blue Kivun theme** | ✅ Windows Terminal | ✅ Konsole |
-| **Right-click "Open with…" on a folder** | ✅ Windows Explorer | ✅ Windows Explorer + Linux file managers |
-| **Named profiles per project** (folder + model + flags + env vars + startup slash-commands) | ✅ v2.6.0 - chip row at top of picker, click to switch; `ANTHROPIC_API_KEY` etc. masked in preview by default | ✅ **🆕 v1.4.0** - chip row at top of picker; per-profile `ANTHROPIC_API_KEY`/`DEBUG`/`MCP_*` propagated via `WSLENV`; masked in preview by default |
-| **Startup time** | ~2 s | ~6 s |
-| **Install size on Windows** | ~150 MB | ~2 GB (includes Ubuntu + Konsole) |
-| **macOS support** | ✅ | ❌ Deprecated as of v1.2.4 (no native Mac terminal handles mixed Hebrew+English - see [`mac/README.md`](mac/README.md)) |
-| **Linux support** | ❌ | ✅ apt / dnf / pacman / zypper |
+| **Windows** | ✅ Runs in Windows Terminal, no administrator rights | ✅ Runs Claude Code in Ubuntu on WSL2, in a Konsole window. If WSL is missing, the installer asks for administrator permission and a reboot to add it |
+| **macOS** | ✅ Claude Code | ❌ |
+| **Linux** | ❌ | ✅ apt / dnf / pacman / zypper |
+| **AI agents** | Claude Code, plus Codex, GitHub Copilot and Antigravity on Windows | Claude Code |
+| **Claude hands work to Codex** (`/codex:review`, `/codex:rescue`) | ✅ Windows | ❌ |
+| **Claude's Hebrew / Arabic / Persian replies, right to left** | ✅ On Windows, with Claude Code, plus a preview above the input box while you type | ✅ |
+| **Right to left in tool output, question boxes and the input box** | ❌ | ✅ |
+| **Copying right-to-left text** | `/copy` copies Claude's last reply as clean text | Mouse copy keeps the right order |
+| **Live status bar** | Model, context, tokens, session and weekly limits with a countdown and the exact day and hour of each reset, your plan and the Claude Code version | Model, context, tokens, session and weekly limits with a countdown to each reset |
+| **Voice alerts** | 4 alerts, regular or funny, in 11 voices | 4 alerts, regular or funny, in one voice |
+| **Folder picker, named profiles, terminal color, right-click "Open with…"** | ✅ | ✅ |
+| **Auto-continue after the 5-hour limit resets** (opt-in) | ✅ | ✅ |
+
+**[Get Launchpad CLI →](https://github.com/noambrand/Launchpad-CLI)**
 
 > Technical details (BiDi wrapper, RLM injection, Konsole 23.x workarounds, etc.) live in the rest of this README and in [`docs/`](docs/) for anyone who wants them.
 
@@ -396,7 +405,32 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 
 ## עברית
 
-> 💡 **עובדים רק באנגלית (LTR)?** הציצו בפרויקט האח **[ClaudeCode Launchpad CLI](https://github.com/noambrand/kivun-terminal)** - אותו קונספט שיגור, אתחול מהיר יותר (~2 שניות), בלי WSL. כיוון טרמינל מתאים כשצריך תמיכת RTL/BiDi בעברית, ערבית, פרסית וכד'.
+### כיוון טרמינל או Launchpad?
+
+**לרוב האנשים מומלץ [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI)**, של אותו מפתח. הוא רץ ב-Windows וב-macOS בלי WSL ובלי הרשאות מנהל, מתקין את Claude Code, Codex, GitHub Copilot או Antigravity, וב-Windows מציג את התשובות של Claude בעברית, בערבית ובפרסית מימין לשמאל.
+
+בחרו בכיוון טרמינל רק כשאחד מאלה הכרחי:
+
+- **אתם עובדים על מחשב Linux.** כיוון מותקן דרך apt, dnf, pacman או zypper. ל-Launchpad אין גרסת Linux.
+- **ב-Windows, Claude Code צריך לרוץ בתוך Ubuntu (WSL2)**, עם הכלים והנתיבים של Linux, בחלון Konsole.
+- **הכיוון מימין לשמאל צריך לחול על כל המסך:** גם על פלט הכלים, חלונות השאלות, בקשות ההרשאה ותיבת הקלט. גם טקסט מימין לשמאל שמעתיקים בעכבר נדבק בסדר הנכון.
+
+|  | Launchpad CLI | כיוון טרמינל |
+|---|---|---|
+| **Windows** | ✅ רץ ב-Windows Terminal, בלי הרשאות מנהל | ✅ מריץ את Claude Code ב-Ubuntu על WSL2, בחלון Konsole. אם WSL חסר, ההתקנה מבקשת הרשאות מנהל ואתחול כדי להוסיף אותו |
+| **macOS** | ✅ Claude Code | ❌ |
+| **Linux** | ❌ | ✅ apt / dnf / pacman / zypper |
+| **סוכני AI** | Claude Code, וב-Windows גם Codex, GitHub Copilot ו-Antigravity | Claude Code |
+| **Claude מעביר עבודה ל-Codex** (`/codex:review`, `/codex:rescue`) | ✅ ב-Windows | ❌ |
+| **התשובות של Claude בעברית, בערבית ובפרסית, מימין לשמאל** | ✅ ב-Windows, עם Claude Code, ובנוסף תצוגה מקדימה מעל תיבת הקלט בזמן ההקלדה | ✅ |
+| **מימין לשמאל גם בפלט הכלים, בחלונות השאלות ובתיבת הקלט** | ❌ | ✅ |
+| **העתקת טקסט מימין לשמאל** | `/copy` מעתיק את התשובה האחרונה של Claude כטקסט נקי | העתקה בעכבר שומרת על הסדר הנכון |
+| **שורת סטטוס חיה** | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור והיום והשעה המדויקים של כל איפוס, התוכנית שלכם וגרסת Claude Code | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור לכל איפוס |
+| **התראות קוליות** | 4 התראות, רגילות או מצחיקות, ב-11 קולות | 4 התראות, רגילות או מצחיקות, בקול אחד |
+| **בחירת תיקייה, פרופילים בעלי שם, צבע הטרמינל, "Open with" בקליק ימני** | ✅ | ✅ |
+| **המשך אוטומטי אחרי שמגבלת 5 השעות מתאפסת** (לבחירתכם) | ✅ | ✅ |
+
+**[להורדת Launchpad CLI ←](https://github.com/noambrand/Launchpad-CLI)**
 
 ### 🎯 מה זה?
 
@@ -408,7 +442,7 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 
 ### ✨ במה זה שונה?
 
-- **לעומת Claude Code ב-Windows Terminal:** ל-Windows Terminal אין מנוע BiDi כלל; כל פלט עברי מוצג LTR וקרוס. כיוון מריץ את הפלט דרך WSL2 + Konsole, שכן יש לה מנוע BiDi מלא.
+- **לעומת Claude Code ב-Windows Terminal:** ClaudeCode Launchpad CLI מציג ב-Windows Terminal את התשובות של Claude מימין לשמאל (ראו למעלה). כיוון מריץ את Claude Code בחלון Konsole בתוך WSL2, ושם הכיוון מימין לשמאל חל על כל המסך.
 - **לעומת Claude Code ב-VS Code:** כיוון הוא לטרמינל, לא ל-IDE. אם אתם עובדים בעיקר משורת פקודה - זה מה שאתם רוצים. למי שעובד מ-IDE יש פתרון נפרד של [גיא רונן](https://github.com/GuyRonnen/rtl-for-vs-code-agents) (ראו פרויקטים קשורים למטה).
 - **לעומת Claude Desktop:** Desktop הוא בעיקר ממשק צ'אט - לא עובד בפועל על הקבצים בפרויקט שלכם. **בחרו ב-Desktop** לשאלות מהירות וצ'אט. **בחרו בכיוון** כשאתם רוצים ש-Claude יעבוד אמת בפרויקט (יפתח קבצים, יערוך, יריץ פקודות) - ובמיוחד אם התוכן כולל עברית או RTL.
 - **לעומת אפליקציות הצ'אט של Claude (Claude.ai בדפדפן ואפליקציית המובייל לאייפון/אנדרואיד):** ממשקי הצ'אט הם שיחה בלבד - לא יכולים לקרוא קבצים מהמחשב שלכם, להריץ פקודות, או לערוך קוד בפועל. בחרו בצ'אט לשאלה מהירה ובודדת; בחרו ב-Claude Code (ובכיוון, לעבודה בעברית/RTL) כשרוצים assistant שעובד אמת בפרויקט שלכם - קורא קבצים, מריץ tests, ועושה commits.
