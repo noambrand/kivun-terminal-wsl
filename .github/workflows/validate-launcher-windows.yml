@@ -266,6 +266,34 @@ jobs:
             || (echo "FAIL: KIVUN_SUPPRESS_ERROR_UI escape hatch missing from $CPP"; exit 1)
           echo "PASS: all KIVUN_HIDDEN invariants intact"
 
+      - name: Verify folder paths are echoed as plain text (& ( ) in folder names)
+        run: |
+          set -eu
+          BAT=payload/kivun-terminal.bat
+          # Folder names may contain & ( ) ^. An unquoted %WORK_DIR% / %CD% /
+          # %~1 on an echo line lets cmd read the text after & as a second
+          # command, and a ) closes an enclosing if (...) block early. Every
+          # echo that prints a folder must quote it; :LOG must print its
+          # message from a delayed-expansion variable.
+          bad=$(tr -d '\r' < "$BAT" | grep -nE '^[[:space:]]*echo[[:space:](.]' \
+                | grep -E '(^|[^"])%(WORK_DIR%|PICKED%|WSL_PATH%|CD%|~1|~dp0)' || true)
+          if [ -n "$bad" ]; then
+            echo "FAIL: echo prints a folder path without quotes:"; echo "$bad"; exit 1
+          fi
+          body=$(tr -d '\r' < "$BAT" | awk '/^:LOG$/{f=1;next} f&&/^exit \/b/{print;exit} f{print}')
+          echo "$body" | grep -q 'set "KIVUN_LOG_MSG=%~1"' \
+            || { echo "FAIL: :LOG does not store its message in KIVUN_LOG_MSG"; exit 1; }
+          echo "$body" | grep -q 'echo \[!TIME!\] !KIVUN_LOG_MSG!' \
+            || { echo "FAIL: :LOG does not echo through delayed expansion"; exit 1; }
+          # set must come before setlocal EnableDelayedExpansion (keeps ! in paths)
+          s=$(echo "$body" | grep -n 'set "KIVUN_LOG_MSG=' | cut -d: -f1)
+          d=$(echo "$body" | grep -n 'setlocal EnableDelayedExpansion' | cut -d: -f1)
+          [ -n "$s" ] && [ -n "$d" ] && [ "$s" -lt "$d" ] \
+            || { echo "FAIL: :LOG enables delayed expansion before storing the message"; exit 1; }
+          echo "$body" | grep -q 'exit /b %KIVUN_LOG_RC%' \
+            || { echo "FAIL: :LOG no longer passes ERRORLEVEL through"; exit 1; }
+          echo "PASS: folder paths are echoed as text; :LOG is safe for & ( ) ^ !"
+
       - name: Verify v1.4.34 resume-sidecar invariants (picker --continue/--resume)
         run: |
           set -eu
@@ -1903,6 +1931,78 @@ jobs:
             launcher_stdout.txt
             launcher_stderr.txt
           if-no-files-found: warn
+
+  # -------------------------------------------------------------------------
+  # Folder names with & and parentheses. Runs the launcher with a stand-in
+  # wsl.exe first on PATH (no real WSL needed): a missing folder named
+  # "no such&kvmark" must be reported as missing without running "kvmark",
+  # and an existing "New folder (2)" must pass the folder check.
+  # -------------------------------------------------------------------------
+  test-folder-names-with-ampersand-and-parens:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build a stand-in wsl.exe, a kvmark.cmd marker and the test folders
+        shell: bash
+        run: |
+          set -eu
+          T="$RUNNER_TEMP/folder-names"
+          mkdir -p "$T/proj/New folder (2)" "$T/bin" "$T/lad-amp" "$T/lad-paren"
+          printf '@echo off\r\necho kvmark ran>>"%%~dp0..\\kvmark-ran.txt"\r\n' > "$T/bin/kvmark.cmd"
+          cat > "$T/wslstub.cs" <<'EOF'
+          using System;
+          using System.IO;
+          class WslStub {
+              static int Main(string[] args) {
+                  string log = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "stub-ran.txt");
+                  File.AppendAllText(log, string.Join(" ", args) + Environment.NewLine);
+                  foreach (string a in args) {
+                      if (a == "wslpath") { Console.WriteLine("/mnt/c/kivun-ci"); break; }
+                  }
+                  return 0;
+              }
+          }
+          EOF
+          "/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe" -nologo \
+            -out:"$(cygpath -w "$T/bin/wsl.exe")" "$(cygpath -w "$T/wslstub.cs")"
+
+      - name: Run the launcher on both folder names
+        shell: cmd
+        run: |
+          set "T=%RUNNER_TEMP%\folder-names"
+          set "PATH=%T%\bin;%PATH%"
+          set "KIVUN_HIDDEN=1"
+          cd /d "%T%"
+          set "LOCALAPPDATA=%T%\lad-amp"
+          call "%GITHUB_WORKSPACE%\payload\kivun-terminal.bat" "%T%\proj\no such&kvmark" < nul > "%T%\out-amp.txt" 2>&1
+          echo ampersand run exit=%ERRORLEVEL%
+          set "LOCALAPPDATA=%T%\lad-paren"
+          call "%GITHUB_WORKSPACE%\payload\kivun-terminal.bat" "%T%\proj\New folder (2)" < nul > "%T%\out-paren.txt" 2>&1
+          echo parentheses run exit=%ERRORLEVEL%
+          exit /b 0
+
+      - name: Assert & stays text and ( ) folders pass the folder check
+        shell: bash
+        run: |
+          set -eu
+          T="$RUNNER_TEMP/folder-names"
+          AMP="$T/lad-amp/Kivun-WSL/LAUNCH_LOG.txt"
+          PAR="$T/lad-paren/Kivun-WSL/LAUNCH_LOG.txt"
+          echo "--- & run (tail)"; tail -8 "$T/out-amp.txt" || true
+          echo "--- ( ) run (tail)"; tail -8 "$T/out-paren.txt" || true
+          [ ! -f "$T/kvmark-ran.txt" ] || { echo "FAIL: text after & in the folder name ran as a command"; exit 1; }
+          grep -q 'Using specified work directory: .*no such&kvmark' "$AMP" \
+            || { echo "FAIL: & folder name not logged as text"; exit 1; }
+          grep -q 'WORK_DIR unreachable.*no such&kvmark' "$AMP" \
+            || { echo "FAIL: missing & folder not reported as missing"; exit 1; }
+          if grep -q 'WORK_DIR unreachable' "$PAR"; then
+            echo "FAIL: existing 'New folder (2)' was refused as unreachable"; exit 1
+          fi
+          grep -q 'SUCCESS - WSL work path' "$PAR" \
+            || { echo "FAIL: 'New folder (2)' did not reach path conversion"; exit 1; }
+          echo "PASS: & stays text; 'New folder (2)' passes the folder check"
 
   # -------------------------------------------------------------------------
   # Job 8 — v1.1.14 + v1.1.15 EUID guards in kivun-launch.sh + kivun-direct.sh.

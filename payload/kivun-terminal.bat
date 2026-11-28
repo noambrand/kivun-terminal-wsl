@@ -56,8 +56,10 @@ echo ======================================== >> "%LOG_FILE%"
 echo Date: %DATE% %TIME% >> "%LOG_FILE%"
 echo User: %USERNAME% >> "%LOG_FILE%"
 echo Computer: %COMPUTERNAME% >> "%LOG_FILE%"
-echo Working Directory: %CD% >> "%LOG_FILE%"
-echo Script Location: %~dp0 >> "%LOG_FILE%"
+REM Folder paths are printed inside quotes (here and below) so characters
+REM that are legal in folder names - & ( ) ^ - stay plain text for echo.
+echo Working Directory: "%CD%" >> "%LOG_FILE%"
+echo Script Location: "%~dp0" >> "%LOG_FILE%"
 echo ======================================== >> "%LOG_FILE%"
 REM v1.1.2: every wsl probe before set /p YN is fed `< nul` so it can't
 REM swallow user input intended for the Claude install prompt. Without
@@ -98,7 +100,7 @@ if "%~1"=="" (
     set "WORK_DIR=%~1"
     call :LOG "INFO - Using specified work directory: %~1"
 )
-echo Work directory: %WORK_DIR%
+echo Work directory: "%WORK_DIR%"
 
 REM Read language preference
 call :LOG "INFO - Reading config.txt"
@@ -211,7 +213,7 @@ if not defined PICKED (
 )
 set "WORK_DIR=%PICKED%"
 call :LOG "SUCCESS - User picked folder: %PICKED%"
-echo Work directory updated: %PICKED%
+echo Work directory updated: "%PICKED%"
 :picker_done
 
 REM Re-read CLAUDE_FLAGS from config.txt — the HTA picker may have just
@@ -414,7 +416,7 @@ if not exist "%WORK_DIR%" (
     echo.
     echo   ----------------------------------------------------------
     echo   This folder could not be opened:
-    echo     %WORK_DIR%
+    echo     "%WORK_DIR%"
     echo.
     echo   If it is on a network drive, connect that drive and launch
     echo   again. Claude was NOT started, so nothing opened in the
@@ -456,7 +458,7 @@ REM Ensure trailing slash for concatenation with script name
 if not "%INST_WSL:~-1%"=="/" set "INST_WSL=%INST_WSL%/"
 call :LOG "SUCCESS - Installation WSL path: %INST_WSL%"
 echo.
-echo Path: %WSL_PATH%
+echo Path: "%WSL_PATH%"
 
 REM Fix line endings in launch script (Windows creates CRLF, bash needs LF)
 call :LOG "INFO - Fixing line endings in kivun-launch.sh + kivun-direct.sh + kivun-set-icon.py + kivun-install-claude.sh"
@@ -713,9 +715,17 @@ if not defined KIVUN_HIDDEN pause
 exit /b
 
 :LOG
-echo [%TIME%] %~1 >> "%LOG_FILE%"
-echo [%TIME%] %~1
-exit /b
+REM Messages often carry a folder path. Echo them from a variable with
+REM delayed expansion so & ( ) ^ in a folder name stay plain text; set the
+REM variable BEFORE enabling delayed expansion so a ! in the path is kept.
+REM ERRORLEVEL is passed through unchanged, as the plain echo version did.
+set "KIVUN_LOG_RC=%ERRORLEVEL%"
+set "KIVUN_LOG_MSG=%~1"
+setlocal EnableDelayedExpansion
+echo [!TIME!] !KIVUN_LOG_MSG! >> "!LOG_FILE!"
+echo [!TIME!] !KIVUN_LOG_MSG!
+endlocal
+exit /b %KIVUN_LOG_RC%
 
 REM DIAG_HINT: called from every HARD-ERROR exit so a stuck user can send a real
 REM report instead of just describing symptoms (v1.5.9). It prints the simple,
