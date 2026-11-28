@@ -550,9 +550,13 @@ wsl -d %DISTRO% -- bash -c "command -v konsole" 2>&1 >> "%LOG_FILE%"
 if %ERRORLEVEL% NEQ 0 (
     call :LOG "WARNING - Konsole not found, attempting installation"
     echo   Konsole: NOT FOUND - installing...
-    wsl -d %DISTRO% -- sudo apt-get install -y konsole 2>&1 >> "%LOG_FILE%"
+    REM Install as root (like the python3-xlib step below), not through sudo:
+    REM sudo asks for the Linux password, which nobody can type in hidden mode.
+    wsl -d %DISTRO% --user root -- apt-get install -y konsole 2>&1 >> "%LOG_FILE%"
     wsl -d %DISTRO% -- bash -c "command -v konsole" 2>&1 >> "%LOG_FILE%"
-    if %ERRORLEVEL% NEQ 0 (
+    REM `if errorlevel` is read when this line runs; %ERRORLEVEL% inside this
+    REM (...) block would still hold the value from before the install.
+    if errorlevel 1 (
         call :LOG "ERROR - Konsole installation failed"
         echo   Konsole install failed - will run Claude directly.
         goto :run_direct
