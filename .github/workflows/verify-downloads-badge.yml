@@ -65,7 +65,9 @@ jobs:
 
           echo "::warning::Badge is rendering an error state. Attempting --clobber heal."
 
-          LATEST=$(gh release list --repo "$REPO" --limit 1 --json tagName --jq '.[0].tagName // empty')
+          # --exclude-drafts: a new release waits as a draft until it is signed;
+          # the heal must touch the newest PUBLISHED release only.
+          LATEST=$(gh release list --repo "$REPO" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
           HEAL_FAILED=0
           if [ -z "$LATEST" ]; then
             echo "::error::No releases found."

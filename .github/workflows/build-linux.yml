@@ -187,13 +187,32 @@ jobs:
           fi
           echo "----- /tmp/release-notes.md -----"; cat /tmp/release-notes.md; echo "----- end -----"
 
+      # The release is created as a DRAFT (draft: true below) and
+      # build-windows.yml attaches to the same draft; softprops reuses the
+      # oldest draft for the tag and deletes an empty duplicate. It stays a
+      # draft until sign-and-release.cmd on Noam's PC has signed, verified and
+      # uploaded the installer and published the release. A published release
+      # is final, so a re-run of this job stops instead of attaching to it.
+      - name: Stop if this tag's release is already published
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          state=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' 2>/dev/null || echo none)
+          if [ "$state" = "false" ]; then
+            echo "::error::Release $GITHUB_REF_NAME is already published (signed). Not attaching this unsigned build. Push a new version tag instead."
+            exit 1
+          fi
+          echo "Release for $GITHUB_REF_NAME: draft=$state - attaching to the draft."
+
       - name: Attach to release (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: build/kivun-terminal-linux-${{ steps.version.outputs.version }}.tar.gz
           body_path: /tmp/release-notes.md
-          draft: false
+          draft: true
           prerelease: ${{ contains(github.ref, 'rc') || contains(github.ref, 'beta') }}
           fail_on_unmatched_files: true
 
