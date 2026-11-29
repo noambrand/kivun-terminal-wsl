@@ -56,7 +56,7 @@ ver >>"%RPT%" 2>&1
 if exist "%KDIR%\LAUNCH_LOG.txt" (
     type "%KDIR%\LAUNCH_LOG.txt" >>"%RPT%" 2>&1
 ) else (
-    >>"%RPT%" echo (no LAUNCH_LOG.txt yet - launch Kivun once, then run this again)
+    >>"%RPT%" echo ^(no LAUNCH_LOG.txt yet - launch Kivun once, then run this again^)
 )
 >>"%RPT%" echo.
 
@@ -64,7 +64,7 @@ if exist "%KDIR%\LAUNCH_LOG.txt" (
 if exist "%KDIR%\BASH_LAUNCH_LOG.txt" (
     type "%KDIR%\BASH_LAUNCH_LOG.txt" >>"%RPT%" 2>&1
 ) else (
-    >>"%RPT%" echo (no BASH_LAUNCH_LOG.txt yet)
+    >>"%RPT%" echo ^(no BASH_LAUNCH_LOG.txt yet^)
 )
 >>"%RPT%" echo.
 
@@ -72,7 +72,7 @@ if exist "%KDIR%\BASH_LAUNCH_LOG.txt" (
 if exist "%KDIR%\install-log.txt" (
     type "%KDIR%\install-log.txt" >>"%RPT%" 2>&1
 ) else (
-    >>"%RPT%" echo (no install-log.txt found)
+    >>"%RPT%" echo ^(no install-log.txt found^)
 )
 >>"%RPT%" echo.
 

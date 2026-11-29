@@ -24,6 +24,8 @@ on:
       - 'installer/Kivun_Terminal_Setup.nsi'
       - 'payload/kivun-detect-distro.cmd'
       - 'payload/kivun-diagnostics.cmd'
+      - 'offline/offline-install.cmd'
+      - 'tools/check-batch-blocks.js'
       - 'payload/kivun-fix-display.cmd'
       - 'launcher/**'
       - 'sign-and-release.cmd'
@@ -43,6 +45,8 @@ on:
       - 'installer/Kivun_Terminal_Setup.nsi'
       - 'payload/kivun-detect-distro.cmd'
       - 'payload/kivun-diagnostics.cmd'
+      - 'offline/offline-install.cmd'
+      - 'tools/check-batch-blocks.js'
       - 'launcher/**'
       - 'sign-and-release.cmd'
       - '.github/workflows/build-windows.yml'
@@ -106,6 +110,11 @@ jobs:
           done
           [ "$fail" -eq 0 ] && echo "PASS: all label refs resolve"
           exit $fail
+
+      - name: Verify no ( ... ) block in a Windows script ends before its last )
+        # Inside a block, cmd ends it at the first unescaped ")", even inside an echo; the text
+        # after it stops the script with ". was unexpected at this time."
+        run: node tools/check-batch-blocks.js
 
       - name: Verify Windows scripts look up programs on PATH only
         run: |
