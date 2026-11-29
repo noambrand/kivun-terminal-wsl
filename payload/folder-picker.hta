@@ -553,10 +553,14 @@
   // arbitrary download/run.
   function isTrustedUpdateUrl(url) {
     if (!url || typeof url !== "string") return false;
-    // GitHub release pages, asset download URLs, and CDN host.
+    // openUpdateUrl's fallback puts the URL inside "..." on a cmd line, and
+    // GitHub release URLs never contain a quote or whitespace: refuse both.
+    if (/["\s]/.test(url)) return false;
+    // The repo page itself (exact), GitHub release pages, asset download
+    // URLs, and the CDN host.
+    if (url === "https://github.com/" + GITHUB_REPO) return true;
     var prefixes = [
       "https://github.com/" + GITHUB_REPO + "/",
-      "https://github.com/" + GITHUB_REPO,
       "https://api.github.com/repos/" + GITHUB_REPO + "/",
       "https://objects.githubusercontent.com/"
     ];
@@ -809,7 +813,7 @@
 
   function escapeHtml(s) {
     if (s === null || s === undefined) return "";
-    return ("" + s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    return ("" + s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
   function updateFlagPreview() {
