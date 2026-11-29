@@ -3,7 +3,7 @@
 All notable changes to Kivun Terminal are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.10.1] - 2026-11-29
 
 - Folders whose names contain parentheses or `&`, such as `New folder (2)` or `R&D`, open in
   Kivun Terminal from the right-click menu and from the folder picker.
