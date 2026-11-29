@@ -1,5 +1,11 @@
-Kivun Terminal v1.4.25 - Security Notes
-=======================================
+Kivun Terminal - Security Notes
+===============================
+
+SUPPORTED VERSIONS
+------------------
+Fixes are made in the latest release only. Install the latest
+release from:
+  https://github.com/noambrand/kivun-terminal-wsl/releases/latest
 
 UBUNTU CREDENTIALS
 ------------------
@@ -50,36 +56,30 @@ itself contains sensitive information.
 
 CODE SIGNING
 ------------
-Kivun_Terminal_Setup.exe is currently UNSIGNED. Windows SmartScreen
-will warn on first run ("Windows protected your PC"). Verify the
-SHA256 of the downloaded .exe against the value published in the
-GitHub release notes before trusting it.
+Kivun_Terminal_Setup.exe (the Windows installer) and KivunPicker.exe
+(the folder picker) are signed with the project's code-signing
+certificate. To check a download, right-click
+Kivun_Terminal_Setup.exe, choose Properties, and open the Digital
+Signatures tab: it lists the signature, and its details say the
+signature is OK. The GitHub release notes list the SHA-256 of the
+signed installer.
 
-Installer posture improvements in v1.0.6:
-  - No longer runs as administrator. Installs to per-user
-    %LOCALAPPDATA%\Kivun-WSL; HKCU registry only.
-  - No longer downloads a third-party installer to %TEMP% for
-    silent execution.
-  - Claude Code installer is downloaded to a file and size-checked
-    before execution - not piped from curl to bash (which could
-    execute a truncated script on network drop).
-  - Statusline.mjs integrity is verified via SHA256 before install
-    on both macOS and Linux.
+A new release can show "Windows protected your PC" for a short time
+while Microsoft SmartScreen builds reputation for it: click
+"More info", then "Run anyway". If antivirus flags a Kivun file,
+report the false positive to Microsoft at
+https://www.microsoft.com/en-us/wdsi/filesubmission .
 
-A signed build is planned once an Authenticode certificate is in
-place. At that point SmartScreen should stop warning after a short
-reputation-building period.
-
-As of v1.4.36 the build pipeline is signing-READY: the Windows
-workflow signs both KivunTerminal.exe and Kivun_Terminal_Setup.exe
-automatically when the repo has the secrets CODE_SIGN_PFX_BASE64
-(the .pfx, base64-encoded) and CODE_SIGN_PFX_PASSWORD. Until those
-secrets are added the build stays unsigned and behaves as above. The
-launcher also now ships an asInvoker application manifest, which —
-together with signing — reduces the Defender/SmartScreen false-positive
-"virus detected" flag some users saw on download. If you hit that flag
-on an unsigned build, it is a false positive; you can report it to
-Microsoft at https://www.microsoft.com/en-us/wdsi/filesubmission .
+INSTALLER
+---------
+  - Runs without administrator rights and installs per user to
+    %LOCALAPPDATA%\Kivun-WSL, with HKCU registry entries only.
+    Windows asks for administrator permission only when WSL itself
+    has to be installed (Microsoft's wsl.exe).
+  - Saves the Claude Code installer to a file and runs it only after
+    the download has completed; it is not piped from curl to bash.
+  - On Linux, checks statusline.mjs against its SHA-256 before
+    installing it.
 
 REPORTING VULNERABILITIES
 -------------------------
