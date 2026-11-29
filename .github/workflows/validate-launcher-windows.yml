@@ -20,6 +20,7 @@ on:
       - 'payload/kivun-launch.sh'
       - 'payload/kivun-direct.sh'
       - 'payload/folder-picker.hta'
+      - 'picker-app/**'
       - 'kivun-claude-bidi/lib/resolve-claude-bin.js'
       - 'installer/Kivun_Terminal_Setup.nsi'
       - 'payload/kivun-detect-distro.cmd'
@@ -39,6 +40,7 @@ on:
       - 'payload/kivun-launch.sh'
       - 'payload/kivun-direct.sh'
       - 'payload/folder-picker.hta'
+      - 'picker-app/**'
       - 'kivun-claude-bidi/lib/resolve-claude-bin.js'
       - 'installer/Kivun_Terminal_Setup.nsi'
       - 'payload/kivun-detect-distro.cmd'
@@ -523,6 +525,25 @@ jobs:
           grep -q 'id="wsl-mem"' "$HTA" \
             || (echo "FAIL: $HTA lost the WSL memory-cap input"; exit 1)
           echo "PASS: v1.6.1 cold-start flake fix + picker color/WSL-memory controls intact"
+
+      - name: Verify the picker host keeps the page on the app's virtual host
+        run: |
+          set -eu
+          P=picker-app/Program.cs
+          # Navigations of the page or any frame away from https://appassets.local/
+          # are cancelled, and NewWindowRequested only hands this project's
+          # GitHub links to the browser. The job test-picker-host-navigation
+          # builds the picker and runs both helpers on fixed inputs.
+          grep -q 'c.NavigationStarting += ' "$P" \
+            || { echo "FAIL: $P has no NavigationStarting handler"; exit 1; }
+          grep -q 'c.FrameNavigationStarting += ' "$P" \
+            || { echo "FAIL: $P has no FrameNavigationStarting handler"; exit 1; }
+          [ "$(grep -c 'if (!IsAppPage(e2.Uri)) e2.Cancel = true;' "$P")" -eq 2 ] \
+            || { echo "FAIL: a navigation handler does not cancel non-app pages"; exit 1; }
+          nw=$(tr -d '\r' < "$P" | awk '/c.NewWindowRequested \+=/{f=1} f{print} f&&/^[[:space:]]*};/{exit}')
+          echo "$nw" | grep -q 'if (!IsProjectLink(e2.Uri)) return;' \
+            || { echo "FAIL: NewWindowRequested opens links without IsProjectLink"; exit 1; }
+          echo "PASS: picker host navigation and new-window guards present"
 
       - name: Verify v1.8.0 signed-picker fix (mshta/HTA retired)
         run: |
@@ -2817,3 +2838,65 @@ jobs:
             launcher_stdout2.txt
             launcher_stderr2.txt
           if-no-files-found: warn
+
+  # -------------------------------------------------------------------------
+  # Builds KivunPicker.exe from picker-app/ (unsigned, CI only: the committed
+  # payload/KivunPicker.exe is the signed build from build-and-sign-picker.cmd)
+  # and runs MainForm.IsAppPage / IsProjectLink on fixed inputs via reflection.
+  # -------------------------------------------------------------------------
+  test-picker-host-navigation:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build KivunPicker.exe
+        shell: bash
+        run: dotnet build picker-app/KivunPicker.csproj -c Release -nologo
+
+      - name: Run the navigation helpers on fixed inputs
+        shell: bash
+        run: |
+          set -eu
+          T="$RUNNER_TEMP/picker-nav"
+          mkdir -p "$T"
+          cat > "$T/PickerNavTest.cs" <<'EOF'
+          using System;
+          using System.Reflection;
+          class PickerNavTest {
+              static int Main(string[] args) {
+                  Type t = Assembly.LoadFrom(args[0]).GetType("LaunchpadPicker.MainForm", true);
+                  BindingFlags f = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+                  MethodInfo app = t.GetMethod("IsAppPage", f), link = t.GetMethod("IsProjectLink", f);
+                  string R = "https://github.com/noambrand/kivun-terminal-wsl";
+                  object[][] cases = {
+                      new object[] { app,  "https://appassets.local/folder-picker.html", true },
+                      new object[] { app,  "https://APPASSETS.local/x.html", true },
+                      new object[] { app,  "https://appassets.local.example.com/x", false },
+                      new object[] { app,  "https://example.com/", false },
+                      new object[] { app,  "file:///C:/Windows/notepad.exe", false },
+                      new object[] { app,  "about:blank", false },
+                      new object[] { link, R + "/releases/tag/v1.10.0", true },
+                      new object[] { link, R + "/releases/download/v1.10.0/Kivun_Terminal_Setup.exe", true },
+                      new object[] { link, R, true },
+                      new object[] { link, R + "-other/releases", false },
+                      new object[] { link, R + "/x\" & y", false },
+                      new object[] { link, R + "/a b", false },
+                      new object[] { link, "file:///C:/Windows/System32/calc.exe", false },
+                      new object[] { link, "https://example.com/", false },
+                  };
+                  int fail = 0;
+                  foreach (object[] c in cases) {
+                      MethodInfo m = (MethodInfo)c[0];
+                      bool got = (bool)m.Invoke(null, new object[] { (string)c[1] });
+                      if (got != (bool)c[2]) { fail++; Console.WriteLine("FAIL " + m.Name + "(" + c[1] + ") = " + got); }
+                  }
+                  Console.WriteLine(cases.Length + " cases, " + fail + " failed");
+                  return fail;
+              }
+          }
+          EOF
+          "/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe" -nologo \
+            -out:"$(cygpath -w "$T/PickerNavTest.exe")" "$(cygpath -w "$T/PickerNavTest.cs")"
+          "$T/PickerNavTest.exe" "$(cygpath -w picker-app/bin/Release/KivunPicker.exe)"
+          echo "PASS: picker host helpers accept only app pages and project links"
