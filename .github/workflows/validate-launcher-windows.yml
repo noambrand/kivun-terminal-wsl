@@ -781,6 +781,24 @@ jobs:
             || (echo "FAIL: $LAUNCH silently ignores a missing setxkbmap instead of logging it"; exit 1)
           echo "PASS: installer ships x11-xkb-utils; launcher logs a missing setxkbmap"
 
+      - name: Verify SECURITY.txt names the supported versions and current signing
+        run: |
+          set -eu
+          SEC=docs/SECURITY.txt
+          grep -q '^SUPPORTED VERSIONS$' "$SEC" \
+            || { echo "FAIL: $SEC has no SUPPORTED VERSIONS section"; exit 1; }
+          grep -q 'Fixes are made in the latest release only' "$SEC" \
+            || { echo "FAIL: $SEC does not say only the latest release gets fixes"; exit 1; }
+          ! grep -qiE 'currently UNSIGNED|CODE_SIGN_PFX' "$SEC" \
+            || { echo "FAIL: $SEC still describes the old unsigned / CI-secret signing setup"; exit 1; }
+          # The installer creates the Ubuntu user (kivun-ensure-user.sh); no
+          # first-launch account prompt exists to describe.
+          ! grep -qi 'First launch of WSL Ubuntu prompts' "$SEC" \
+            || { echo "FAIL: $SEC still describes a first-launch Ubuntu account prompt"; exit 1; }
+          grep -q 'adds a regular' "$SEC" && grep -q 'Ubuntu user named "kivun"' "$SEC" \
+            || { echo "FAIL: $SEC does not describe the Ubuntu user the installer creates"; exit 1; }
+          echo "PASS: SECURITY.txt states supported versions, current signing and the Ubuntu account"
+
       - name: Verify v1.5.13 keyboard re-applies after focus + toggle is configurable
         run: |
           set -eu
