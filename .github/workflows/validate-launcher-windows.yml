@@ -26,6 +26,10 @@ on:
       - 'payload/kivun-diagnostics.cmd'
       - 'payload/kivun-fix-display.cmd'
       - 'launcher/**'
+      - 'sign-and-release.cmd'
+      - '.github/workflows/build-windows.yml'
+      - '.github/workflows/build-linux.yml'
+      - '.github/workflows/verify-downloads-badge.yml'
       - '.github/workflows/validate-launcher-windows.yml'
   pull_request:
     branches: [main]
@@ -40,6 +44,10 @@ on:
       - 'payload/kivun-detect-distro.cmd'
       - 'payload/kivun-diagnostics.cmd'
       - 'launcher/**'
+      - 'sign-and-release.cmd'
+      - '.github/workflows/build-windows.yml'
+      - '.github/workflows/build-linux.yml'
+      - '.github/workflows/verify-downloads-badge.yml'
       - '.github/workflows/validate-launcher-windows.yml'
 
 # Disable Git Bash's MSYS auto-conversion of POSIX paths to Windows paths
@@ -889,6 +897,37 @@ jobs:
           grep -q 'explorer.exe /select' "$DIAG" \
             || (echo "FAIL: $DIAG no longer opens the folder with the report highlighted (hard to find/send)"; exit 1)
           echo "PASS: hard errors open Diagnostics; the report is highlighted in a folder for easy sending"
+
+      - name: Verify releases stay drafts until the installer is signed
+        run: |
+          set -eu
+          SIGN=sign-and-release.cmd
+          for wf in .github/workflows/build-windows.yml .github/workflows/build-linux.yml; do
+            # The softprops step must create/attach to a DRAFT, never publish.
+            grep -q '^          draft: true$' "$wf" \
+              || { echo "FAIL: $wf does not attach to a draft release (draft: true)"; exit 1; }
+            ! grep -q '^          draft: false$' "$wf" \
+              || { echo "FAIL: $wf still publishes the release (draft: false)"; exit 1; }
+            # A published tag must stop the job BEFORE softprops can attach to it.
+            g=$(grep -n "Stop if this tag's release is already published" "$wf" | head -1 | cut -d: -f1)
+            a=$(grep -n 'uses: softprops/action-gh-release' "$wf" | head -1 | cut -d: -f1)
+            [ -n "$g" ] && [ -n "$a" ] && [ "$g" -lt "$a" ] \
+              || { echo "FAIL: $wf lacks the already-published stop before softprops"; exit 1; }
+            grep -q '\[ "\$state" = "false" \]' "$wf" \
+              || { echo "FAIL: $wf stop step no longer checks isDraft=false"; exit 1; }
+          done
+          # sign-and-release.cmd: pick a draft; publish only after verify + upload.
+          grep -q 'if .isDraft then .tagName' "$SIGN" \
+            || { echo "FAIL: $SIGN does not default to the newest draft"; exit 1; }
+          v=$(grep -n 'verify /pa' "$SIGN" | head -1 | cut -d: -f1)
+          u=$(grep -n '^gh release upload ' "$SIGN" | head -1 | cut -d: -f1)
+          e=$(grep -n '^gh release edit .*--draft=false --latest' "$SIGN" | head -1 | cut -d: -f1)
+          [ -n "$v" ] && [ -n "$u" ] && [ -n "$e" ] && [ "$v" -lt "$u" ] && [ "$u" -lt "$e" ] \
+            || { echo "FAIL: $SIGN must verify, then upload, then publish (--draft=false --latest)"; exit 1; }
+          # Badge self-heal must use the newest PUBLISHED release, not a draft.
+          grep -q 'gh release list .*--exclude-drafts' .github/workflows/verify-downloads-badge.yml \
+            || { echo "FAIL: verify-downloads-badge.yml would pick a draft as the latest release"; exit 1; }
+          echo "PASS: releases stay drafts until sign-and-release.cmd signs, uploads and publishes"
 
       - name: Verify v1.5.10 no-fork Konsole window-survival invariants
         run: |
