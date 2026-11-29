@@ -98,7 +98,7 @@ msiexec /i "%MSI%" /qn /norestart /l*v "%KDIR%\wsl-msi.log"
 set "RC=%errorlevel%"
 echo msiexec rc=%RC%>> "%LOG%"
 if not "%RC%"=="0" if not "%RC%"=="3010" (
-  echo [ERROR] WSL runtime install failed (code %RC%). See "%KDIR%\wsl-msi.log"
+  echo [ERROR] WSL runtime install failed ^(code %RC%^). See "%KDIR%\wsl-msi.log"
   pause & exit /b 1
 )
 
@@ -108,7 +108,7 @@ echo [3/4] Checking WSL is active...
 if errorlevel 1 (
   echo.
   echo [ACTION] WSL needs a REBOOT to finish activating.
-  echo          Restart the PC, then run this script again (Run as administrator).
+  echo          Restart the PC, then run this script again ^(Run as administrator^).
   echo          It resumes where it left off and imports Ubuntu.
   echo reboot required before import>> "%LOG%"
   pause & exit /b 0
@@ -124,7 +124,7 @@ echo [4/4] Installing Ubuntu from the official image (offline)...
 set "RC=%errorlevel%"
 echo from-file rc=%RC%>> "%LOG%"
 if not "%RC%"=="0" (
-  echo [ERROR] Ubuntu install failed (code %RC%). See "%LOG%"
+  echo [ERROR] Ubuntu install failed ^(code %RC%^). See "%LOG%"
   pause & exit /b 1
 )
 

@@ -13,6 +13,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   also when other Kivun Terminal windows are open.
 - Each release appears on GitHub with the signed installer already attached, and its release
   notes list the SHA-256 of that installer.
+- The offline installer, `offline-install.cmd`, runs all four steps. When the WSL runtime or
+  Ubuntu install fails, it shows the error code and the log to read.
 
 ## [1.10.0] - 2026-09-03
 
