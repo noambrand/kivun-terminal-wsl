@@ -1548,9 +1548,31 @@ if [ -n "$STARTUP_CMDS_FILE" ] && [ -f "$STARTUP_CMDS_FILE" ] && command -v xdot
     # bound on a warm WSL2; on a cold start the user will see the
     # commands type a second or two after the Claude prompt appears.
     sleep 5
-    KIVUN_WID=$(xdotool search --class kivun-terminal 2>/dev/null | head -1)
+    # Type only into the Konsole THIS launch opened, found by its process id:
+    # window mode -> $KPID (Konsole runs --nofork, so it owns its window);
+    # tab mode -> the pid in the D-Bus name org.kde.konsole-<pid> we added the
+    # tab to. A class match alone returns the first Kivun/Konsole window,
+    # which can be another project's window. Retry like the raise loop above
+    # (a cold-start window can take a few seconds to map).
+    _typer_pid="$KPID"
+    [ "$KIVUN_MODE" = "tab" ] && _typer_pid="${KIVUN_SVC##*-}"
+    KIVUN_WID=""
+    case "$_typer_pid" in
+      ''|0|*[!0-9]*) ;;
+      *) for _try in $(seq 1 10); do
+           KIVUN_WID=$(xdotool search --pid "$_typer_pid" 2>/dev/null | tail -1)
+           [ -n "$KIVUN_WID" ] && break
+           sleep 1
+         done ;;
+    esac
+    # No pid match: use a class match only when it is the ONLY such window.
     if [ -z "$KIVUN_WID" ]; then
-      KIVUN_WID=$(xdotool search --class konsole 2>/dev/null | head -1)
+      for _cls in kivun-terminal konsole; do
+        _ids=$(xdotool search --class "$_cls" 2>/dev/null)
+        if [ "$(printf '%s\n' "$_ids" | grep -c .)" = "1" ]; then
+          KIVUN_WID="$_ids"; break
+        fi
+      done
     fi
     if [ -n "$KIVUN_WID" ]; then
       while IFS= read -r line; do
@@ -1561,7 +1583,7 @@ if [ -n "$STARTUP_CMDS_FILE" ] && [ -f "$STARTUP_CMDS_FILE" ] && command -v xdot
         sleep 1
       done < "$STARTUP_CMDS_FILE"
     else
-      log "WARNING - Could not find Kivun/Konsole window for startup commands"
+      log "WARNING - Could not find this launch's Konsole window for startup commands (not typed)"
     fi
     # One-shot: clear the file so the next launch starts fresh unless
     # the user re-enters commands in the picker.

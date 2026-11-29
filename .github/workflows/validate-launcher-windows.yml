@@ -718,6 +718,26 @@ jobs:
             || (echo "FAIL: $LAUNCH no longer finds the window by PID — loses it to the fork hand-off"; exit 1)
           echo "PASS: Konsole launched --nofork/--separate and the window is re-found by PID"
 
+      - name: Verify startup commands are typed only into this launch's window
+        run: |
+          set -eu
+          LAUNCH=payload/kivun-launch.sh
+          # The picker's startup commands (each followed by Enter) must go to
+          # the Konsole this launch opened, found by its pid, not to the first
+          # window that matches a class (that can be another project's window).
+          typer=$(tr -d '\r' < "$LAUNCH" | awk '/^TYPER_PID=""/{f=1} f{print} f&&/^  TYPER_PID=\$!/{exit}')
+          [ -n "$typer" ] || { echo "FAIL: startup-command typer block not found"; exit 1; }
+          echo "$typer" | grep -q 'xdotool search --pid "$_typer_pid"' \
+            || { echo "FAIL: typer does not look the window up by Konsole pid"; exit 1; }
+          echo "$typer" | grep -q '_typer_pid="${KIVUN_SVC##\*-}"' \
+            || { echo "FAIL: tab mode does not use the pid of the Konsole it tabbed into"; exit 1; }
+          if echo "$typer" | grep -qE 'xdotool search --class [^|]*\| *head -1'; then
+            echo "FAIL: typer still takes the first class match"; exit 1
+          fi
+          echo "$typer" | grep -q 'grep -c .)" = "1" \]' \
+            || { echo "FAIL: class fallback is not limited to a single window"; exit 1; }
+          echo "PASS: startup commands go only to this launch's Konsole window"
+
       - name: Verify v1.5.11 installer auto-untangles WSLg (no user commands)
         run: |
           set -eu
