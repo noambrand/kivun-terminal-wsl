@@ -26,7 +26,7 @@ jobs:
       - name: Fresh installs and the updater repair name the channel
         run: |
           set -eu
-          grep -q 'bash /tmp/claude-installer.sh latest' payload/kivun-install-claude.sh \
+          grep -q 'bash "$d/install.sh" latest' payload/kivun-install-claude.sh \
             || (echo "FAIL: kivun-install-claude.sh runs the installer without 'latest'"; exit 1)
           grep -q '"\$CC" install latest' payload/kivun-repair-updater.sh \
             || (echo "FAIL: kivun-repair-updater.sh migrates without 'latest'"; exit 1)

@@ -381,6 +381,38 @@ jobs:
             || (echo "FAIL: $DIRECT rcfile claude() must use 'command' to avoid self-recursion"; exit 1)
           echo "PASS: v1.6.0 TERMINAL_COLOR themes + exit-to-shell invariants intact"
 
+      - name: Verify WSL scripts keep root output and run scripts out of fixed /tmp names
+        run: |
+          set -eu
+          BAT=payload/kivun-terminal.bat
+          # Commands the launcher runs as root inside WSL log to root-owned
+          # /var/log, never to a fixed name in the shared /tmp.
+          roottmp=$(tr -d '\r' < "$BAT" | grep -nE '^[[:space:]]*wsl .*(-u|--user) root .*/tmp/' || true)
+          if [ -n "$roottmp" ]; then
+            echo "FAIL: $BAT runs a root command that writes to /tmp:"; echo "$roottmp"; exit 1
+          fi
+          # The Claude installer is downloaded into a private mktemp -d folder.
+          INS=payload/kivun-install-claude.sh
+          ! grep -q '/tmp/claude-installer.sh' "$INS" \
+            || { echo "FAIL: $INS downloads the installer to a fixed /tmp name"; exit 1; }
+          grep -q 'd=$(mktemp -d)' "$INS" && grep -q 'bash "$d/install.sh" latest' "$INS" \
+            || { echo "FAIL: $INS no longer runs the installer from a mktemp -d folder"; exit 1; }
+          # Launch/rc scripts that Konsole and bash run live in the user's own
+          # 700 cache folder, not under fixed names in /tmp.
+          for f in payload/kivun-launch.sh payload/kivun-direct.sh; do
+            ! grep -qE '^(LAUNCH|RC)_TMP="/tmp/' "$f" \
+              || { echo "FAIL: $f writes its run scripts to a fixed /tmp name"; exit 1; }
+            grep -q 'KIVUN_RUN_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kivun-terminal"' "$f" \
+              || { echo "FAIL: $f no longer uses the private cache folder"; exit 1; }
+            grep -q 'chmod 700 "$KIVUN_RUN_DIR"' "$f" \
+              || { echo "FAIL: $f does not restrict the folder to the user"; exit 1; }
+            grep -qE '^RC_TMP="\$KIVUN_RUN_DIR/' "$f" \
+              || { echo "FAIL: $f rcfile is not in the private folder"; exit 1; }
+          done
+          grep -q '^LAUNCH_TMP="$KIVUN_RUN_DIR/claude-launch.sh"' payload/kivun-launch.sh \
+            || { echo "FAIL: kivun-launch.sh launch script is not in the private folder"; exit 1; }
+          echo "PASS: root output in /var/log; installer and run scripts in private folders"
+
       - name: Verify v1.6.1 cold-start flake fix + picker controls
         run: |
           set -eu

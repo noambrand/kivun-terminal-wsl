@@ -990,7 +990,9 @@ REM "no write permission to npm prefix" and users were frozen on an old version
 REM (reports, 2026-06). A user-owned prefix keeps auto-update working; this is
 REM exactly `claude /doctor`'s own remediation. Quoting note: keep inner quotes
 REM single (cmd would mis-parse double quotes) and avoid ( ) in the bash arg.
-wsl -d %DISTRO% -u root -- bash -c "apt-get install -y -qq nodejs npm >> /tmp/kivun-claude.log 2>&1"
+REM The apt step runs as root, so it logs to root-owned /var/log (same file as
+REM the installer), not to a fixed name in the shared /tmp.
+wsl -d %DISTRO% -u root -- bash -c "apt-get install -y -qq nodejs npm >> /var/log/kivun-apt.log 2>&1"
 wsl -d %DISTRO% -- bash -c "mkdir -p $HOME/.npm-global && npm config set prefix $HOME/.npm-global >> /tmp/kivun-claude.log 2>&1"
 wsl -d %DISTRO% -- bash -c "grep -qxF 'export PATH=$HOME/.npm-global/bin:$PATH' $HOME/.bashrc 2>/dev/null || echo 'export PATH=$HOME/.npm-global/bin:$PATH' >> $HOME/.bashrc"
 wsl -d %DISTRO% -- bash -c "npm install -g @anthropic-ai/claude-code >> /tmp/kivun-claude.log 2>&1"
