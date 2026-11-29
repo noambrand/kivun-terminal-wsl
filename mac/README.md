@@ -22,19 +22,13 @@ If you previously installed `Kivun_Terminal_Setup_mac.pkg` (v1.2.0–v1.2.3), re
 sudo /usr/local/share/kivun-terminal/uninstall.sh
 ```
 
-If that script is missing, download a copy from `mac/_archive/uninstall.sh` in this repository.
+If that script is missing, download a copy: [`uninstall.sh` (v1.10.0 source)](https://raw.githubusercontent.com/noambrand/kivun-terminal-wsl/v1.10.0/mac/_archive/uninstall.sh), then run it with `bash uninstall.sh`.
 
 The uninstaller removes the desktop shortcut, the Finder Quick Action, the `/usr/local/share/kivun-terminal/` tree, and the `com.kivun.terminal` pkg receipt. It deliberately leaves Homebrew, Node.js, Git, Claude Code, and (if installed by v1.2.2/v1.2.3) WezTerm in place — remove those manually if desired.
 
-## What's archived under `mac/_archive/`
+## Earlier macOS source
 
-The v1.2.3 source is preserved under `mac/_archive/` for reference and for the rare user who wants to keep building from the deprecated path. None of these files are included in v1.2.4+ releases.
-
-- `_archive/scripts/postinstall` — the v1.2.3 .pkg postinstall (auto-installed WezTerm + bundled wezterm.lua)
-- `_archive/scripts/wezterm.lua` — the v1.2.3 WezTerm config (bidi_enabled=true + Kivun light-blue theme)
-- `_archive/build.sh` — the v1.2.3 .pkg builder
-- `_archive/uninstall.sh` — uninstall script (still works on v1.2.x installs)
-- `_archive/README.md` — the v1.2.3 mac/README
+The v1.2.3 macOS source (the .pkg postinstall, the .pkg builder, the WezTerm config, the uninstaller and the old README) is in the repository history: see [`mac/_archive` at v1.10.0](https://github.com/noambrand/kivun-terminal-wsl/tree/v1.10.0/mac/_archive). None of it is part of current releases.
 
 ## Rolling back to v1.2.3
 
