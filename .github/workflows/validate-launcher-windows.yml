@@ -53,6 +53,10 @@ env:
   MSYS_NO_PATHCONV: '1'
   MSYS2_ARG_CONV_EXCL: '*'
 
+# Read-only token: this workflow only checks out and tests code.
+permissions:
+  contents: read
+
 jobs:
 
   # -------------------------------------------------------------------------
@@ -741,6 +745,22 @@ jobs:
           grep -q '%WSL%" --shutdown' "$FIX" \
             || (echo "FAIL: $FIX does not run 'wsl --shutdown'"; exit 1)
           echo "PASS: install auto-runs wsl --update + --shutdown; one-click Repair shortcut ships"
+
+      - name: Verify test-only workflows run with a read-only token
+        run: |
+          set -eu
+          # Workflows that only check out and test code declare a top-level
+          # read-only token. Workflows that publish (build-*, badge) keep their
+          # job-level contents: write.
+          for wf in .github/workflows/validate-launcher-windows.yml .github/workflows/validate-fast-updates.yml; do
+            top=$(tr -d '\r' < "$wf" | awk '/^permissions:$/{f=1;next} f&&/^[^ ]/{exit} f{print}')
+            [ "$top" = "  contents: read" ] \
+              || { echo "FAIL: $wf has no top-level 'permissions: contents: read' (got: $top)"; exit 1; }
+            if tr -d '\r' < "$wf" | grep -nE '^[[:space:]]+(contents|issues|pull-requests|packages|actions|id-token): write'; then
+              echo "FAIL: $wf grants a write permission"; exit 1
+            fi
+          done
+          echo "PASS: test-only workflows use a read-only token"
 
       - name: Verify v1.5.12 setxkbmap (Hebrew/English toggle) dependency ships
         run: |
