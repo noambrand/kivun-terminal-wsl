@@ -1,4 +1,10 @@
 @echo off
+REM Look up programs called by bare name (wsl, chcp, timeout, mshta, ...) on
+REM PATH only, never in the current folder. Explorer starts this launcher with
+REM the opened project folder as the current folder, and cmd.exe would
+REM otherwise try that folder first. Must stay the first command: child
+REM processes (picker, kivun-detect-distro.cmd, Diagnostics) inherit it.
+set "NoDefaultCurrentDirectoryInExePath=1"
 REM v1.9.0 BUGFIX - read every sidecar file as UTF-8.
 REM The picker writes kivun-workdir.txt (and config/env/startup sidecars) as
 REM UTF-8, but cmd reads with the OEM console codepage - 862 on a Hebrew

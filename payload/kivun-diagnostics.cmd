@@ -1,4 +1,8 @@
 @echo off
+REM Look up programs called by bare name (chcp, notepad, reg, findstr, ...) on
+REM PATH only, never in the current folder. The launcher starts this report
+REM from inside the opened project folder. Must stay the first command.
+set "NoDefaultCurrentDirectoryInExePath=1"
 REM UTF-8: the report reads UTF-8 sidecar files, so without this a Hebrew
 REM project path is reported as mojibake and hides the very bug being chased.
 chcp 65001 >nul 2>&1

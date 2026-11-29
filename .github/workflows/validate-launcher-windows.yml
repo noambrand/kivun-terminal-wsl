@@ -99,6 +99,31 @@ jobs:
           [ "$fail" -eq 0 ] && echo "PASS: all label refs resolve"
           exit $fail
 
+      - name: Verify Windows scripts look up programs on PATH only
+        run: |
+          set -eu
+          # Each script that calls programs by bare name (wsl, chcp, net, ...)
+          # must set NoDefaultCurrentDirectoryInExePath=1 as its first real
+          # command (only @echo off, REM, blank and setlocal lines may come
+          # before it), so cmd.exe never looks in the current folder first.
+          # The runtime job test-no-program-lookup-in-project-folder below
+          # proves the effect; this guard keeps the line at the top.
+          fail=0
+          for f in payload/kivun-terminal.bat payload/kivun-detect-distro.cmd \
+                   payload/kivun-apply-color.cmd payload/kivun-diagnostics.cmd \
+                   offline/offline-install.cmd; do
+            first=$(tr -d '\r' < "$f" \
+              | grep -v -i -E '^[[:space:]]*(@echo off|rem|rem[[:space:]].*|setlocal.*)?[[:space:]]*$' \
+              | head -1)
+            if [ "$first" = 'set "NoDefaultCurrentDirectoryInExePath=1"' ]; then
+              echo "OK:   $f"
+            else
+              echo "FAIL: $f first command is not set \"NoDefaultCurrentDirectoryInExePath=1\" (got: $first)"
+              fail=1
+            fi
+          done
+          exit $fail
+
       - name: Verify v1.1.1 invariants (CLAUDE_IN_WSL flag + new helpers)
         run: |
           set -eu
@@ -935,6 +960,84 @@ jobs:
             echo "FAIL: a sleep precedes the keyboard arm (startup dead zone reintroduced)"; exit 1
           fi
           echo "PASS: post-focus keyboard re-apply arms immediately (no startup dead zone)"
+
+  # -------------------------------------------------------------------------
+  # Run the launcher and its helper scripts from inside a project folder that
+  # holds look-alike wsl/chcp/net/... .cmd files. Every program must come from
+  # PATH, never from that folder. A stand-in wsl.exe (built here with the
+  # .NET Framework compiler that ships with Windows) sits first on PATH, so no
+  # real WSL is needed and the launcher runs through to its normal "folder
+  # could not be opened" exit.
+  # -------------------------------------------------------------------------
+  test-no-program-lookup-in-project-folder:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the folder with look-alike programs + a stand-in wsl.exe
+        shell: bash
+        run: |
+          set -eu
+          T="$RUNNER_TEMP/cwd-lookup"
+          mkdir -p "$T/proj" "$T/bin" "$T/lad"
+          for n in wsl chcp timeout findstr mshta cscript net dism msiexec notepad; do
+            printf '@echo off\r\necho %s>>"%%~dp0..\\planted-ran.txt"\r\nexit /b 0\r\n' "$n" > "$T/proj/$n.cmd"
+          done
+          cat > "$T/wslstub.cs" <<'EOF'
+          using System;
+          using System.IO;
+          class WslStub {
+              static int Main(string[] args) {
+                  string log = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "stub-ran.txt");
+                  File.AppendAllText(log, string.Join(" ", args) + Environment.NewLine);
+                  foreach (string a in args) {
+                      if (a == "wslpath") { Console.WriteLine("/mnt/c/kivun-ci"); break; }
+                  }
+                  return 0;
+              }
+          }
+          EOF
+          "/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe" -nologo \
+            -out:"$(cygpath -w "$T/bin/wsl.exe")" "$(cygpath -w "$T/wslstub.cs")"
+          ls -la "$T/proj" "$T/bin"
+
+      - name: Run launcher, distro detector, color helper and offline installer from that folder
+        shell: cmd
+        run: |
+          set "T=%RUNNER_TEMP%\cwd-lookup"
+          set "NoDefaultCurrentDirectoryInExePath="
+          set "PATH=%T%\bin;%PATH%"
+          set "LOCALAPPDATA=%T%\lad"
+          set "KIVUN_HIDDEN=1"
+          cd /d "%T%\proj"
+          call "%GITHUB_WORKSPACE%\payload\kivun-terminal.bat" "%T%\proj\no-such-folder" < nul > "%T%\bat-out.txt" 2>&1
+          echo launcher exit=%ERRORLEVEL%
+          cd /d "%T%\proj"
+          call "%GITHUB_WORKSPACE%\payload\kivun-detect-distro.cmd" < nul > nul 2>&1
+          cd /d "%T%\proj"
+          call "%GITHUB_WORKSPACE%\payload\kivun-apply-color.cmd" blue < nul > nul 2>&1
+          echo apply-color exit=%ERRORLEVEL%
+          copy /y "%GITHUB_WORKSPACE%\offline\offline-install.cmd" "%T%\proj\offline-install.cmd" > nul
+          call "%T%\proj\offline-install.cmd" < nul > nul 2>&1
+          echo offline-install exit=%ERRORLEVEL%
+          exit /b 0
+
+      - name: Assert no look-alike ran and the real lookups happened
+        shell: bash
+        run: |
+          set -eu
+          T="$RUNNER_TEMP/cwd-lookup"
+          echo "--- launcher output (tail)"; tail -15 "$T/bat-out.txt" || true
+          echo "--- stand-in wsl.exe calls"; cat "$T/stub-ran.txt" || true
+          if [ -f "$T/planted-ran.txt" ]; then
+            echo "FAIL: programs from the project folder ran:"; sort "$T/planted-ran.txt" | uniq -c
+            exit 1
+          fi
+          [ -s "$T/stub-ran.txt" ] || { echo "FAIL: wsl.exe from PATH never ran (test did not exercise the lookups)"; exit 1; }
+          grep -q 'WORK_DIR unreachable' "$T/lad/Kivun-WSL/LAUNCH_LOG.txt" \
+            || { echo "FAIL: launcher did not reach its normal folder check"; exit 1; }
+          echo "PASS: every program came from PATH; none from the project folder"
 
   # -------------------------------------------------------------------------
   # Job 2 — Run the .bat against real WSL+Ubuntu and validate LAUNCH_LOG.
