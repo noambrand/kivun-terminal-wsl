@@ -3,6 +3,17 @@
 All notable changes to Kivun Terminal are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+- Folders whose names contain parentheses or `&`, such as `New folder (2)` or `R&D`, open in
+  Kivun Terminal from the right-click menu and from the folder picker.
+- When Konsole is missing inside Ubuntu, the launcher installs it without asking for the Ubuntu
+  password and opens Claude in Konsole as soon as the install finishes.
+- Startup commands chosen in the folder picker are typed into the Konsole window of that launch,
+  also when other Kivun Terminal windows are open.
+- Each release appears on GitHub with the signed installer already attached, and its release
+  notes list the SHA-256 of that installer.
+
 ## [1.10.0] - 2026-09-03
 
 ### Added: Claude Code now stays on Anthropic's current release channel
