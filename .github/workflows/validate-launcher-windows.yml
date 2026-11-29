@@ -431,6 +431,57 @@ jobs:
           fi
           echo "PASS: v1.8.0 signed picker is primary; legacy HTA/WSF retired"
 
+      - name: Verify picker escaping, update-URL check, and html built from hta
+        run: |
+          set -eu
+          # folder-picker.html (what KivunPicker.exe loads) is generated from
+          # folder-picker.hta; it must match a fresh build exactly.
+          node picker-app/build-picker.js payload/folder-picker.hta "$RUNNER_TEMP/picker-check.html" > /dev/null
+          if ! diff -q <(tr -d '\r' < payload/folder-picker.html) <(tr -d '\r' < "$RUNNER_TEMP/picker-check.html") > /dev/null; then
+            echo "FAIL: payload/folder-picker.html is out of date. Run:"
+            echo "  node picker-app/build-picker.js payload/folder-picker.hta payload/folder-picker.html"
+            exit 1
+          fi
+          # Run escapeHtml and isTrustedUpdateUrl from both files on fixed inputs.
+          cat > "$RUNNER_TEMP/picker-fn-test.js" <<'EOF'
+          const fs = require('fs');
+          function grab(src, name) {
+            const i = src.indexOf('function ' + name + '(');
+            if (i < 0) throw new Error(name + ' not found');
+            let d = 0, j = src.indexOf('{', i);
+            for (let k = j; k < src.length; k++) {
+              if (src[k] === '{') d++;
+              else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1);
+            }
+            throw new Error(name + ' not closed');
+          }
+          let fail = 0;
+          for (const f of process.argv.slice(2)) {
+            const src = fs.readFileSync(f, 'utf8');
+            const api = new Function('GITHUB_REPO',
+              grab(src, 'escapeHtml') + grab(src, 'isTrustedUpdateUrl') +
+              'return { escapeHtml, isTrustedUpdateUrl };')('noambrand/kivun-terminal-wsl');
+            const R = 'https://github.com/noambrand/kivun-terminal-wsl';
+            const cases = [
+              [api.escapeHtml(`a'b"c<d>&`), 'a&#39;b&quot;c&lt;d&gt;&amp;'],
+              [api.isTrustedUpdateUrl(R + '/releases/tag/v1.10.0'), true],
+              [api.isTrustedUpdateUrl(R + '/releases/download/v1.10.0/Kivun_Terminal_Setup.exe'), true],
+              [api.isTrustedUpdateUrl(R), true],
+              [api.isTrustedUpdateUrl(R + '/x" & y & "'), false],
+              [api.isTrustedUpdateUrl(R + '/a b'), false],
+              [api.isTrustedUpdateUrl(R + '-other/releases'), false],
+              [api.isTrustedUpdateUrl('https://example.com/' + R), false],
+            ];
+            cases.forEach(([got, want], n) => {
+              if (got !== want) { fail++; console.log(`FAIL ${f} case ${n}: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); }
+            });
+            console.log(`${f}: ${cases.length} cases checked`);
+          }
+          process.exit(fail ? 1 : 0);
+          EOF
+          node "$RUNNER_TEMP/picker-fn-test.js" payload/folder-picker.hta payload/folder-picker.html
+          echo "PASS: picker html matches hta; escapeHtml and update-URL check behave"
+
       - name: Verify v1.6.2 terminal-color "Apply now" (live regen) invariants
         run: |
           set -eu
