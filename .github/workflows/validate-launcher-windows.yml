@@ -183,6 +183,23 @@ jobs:
             || (echo "FAIL: resolve-claude-bin.js does not search ~/.npm-global/bin"; exit 1)
           echo "PASS: ~/.npm-global/bin is discoverable by launcher + resolver"
 
+      - name: Verify the launcher installs Konsole as root, without sudo
+        run: |
+          set -eu
+          BAT=payload/kivun-terminal.bat
+          # sudo would ask for the Linux password (invisible in hidden mode).
+          if tr -d '\r' < "$BAT" | grep -nE '^[[:space:]]*wsl .* -- sudo '; then
+            echo "FAIL: $BAT runs a command through sudo"; exit 1
+          fi
+          grep -q 'wsl -d %DISTRO% --user root -- apt-get install -y konsole' "$BAT" \
+            || { echo "FAIL: $BAT no longer installs Konsole as root"; exit 1; }
+          # The post-install check sits inside an if (...) block, where
+          # %ERRORLEVEL% is frozen at parse time; it must use `if errorlevel 1`.
+          blk=$(tr -d '\r' < "$BAT" | awk '/apt-get install -y konsole/{f=1;next} f{print} f&&/^[[:space:]]*if /{exit}')
+          echo "$blk" | grep -q '^[[:space:]]*if errorlevel 1 ($' \
+            || { echo "FAIL: post-install Konsole check reads a stale %ERRORLEVEL%"; exit 1; }
+          echo "PASS: Konsole is installed as root and its result is read at run time"
+
       - name: Verify v1.4.0 env-var loading invariants (Windows + Linux + picker)
         run: |
           set -eu
