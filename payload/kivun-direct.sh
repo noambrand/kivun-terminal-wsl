@@ -112,7 +112,13 @@ echo "==============================================="
 echo " Type 'claude' to return to Claude, or 'exit' to close."
 echo " הקלידו claude כדי לחזור, או exit כדי לסגור"
 echo "==============================================="
-RC_TMP="/tmp/kivun-direct-rc-$(id -u).sh"
+# rcfile in the user's own cache folder (mode 700), as kivun-launch.sh does,
+# not under a fixed name in the shared /tmp.
+KIVUN_RUN_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kivun-terminal"
+if ! { mkdir -p "$KIVUN_RUN_DIR" && chmod 700 "$KIVUN_RUN_DIR"; } 2>/dev/null; then
+    KIVUN_RUN_DIR="$(mktemp -d)"
+fi
+RC_TMP="$KIVUN_RUN_DIR/direct-rc.sh"
 rm -f "$RC_TMP" 2>/dev/null
 cat > "$RC_TMP" << RCEOF
 [ -f "\$HOME/.bashrc" ] && . "\$HOME/.bashrc"

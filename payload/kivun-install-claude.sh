@@ -25,11 +25,15 @@ set +e
 rm -f /tmp/kivun-claude.log /tmp/kivun-install-rc
 
 {
+  # The installer is saved into a fresh private folder (mktemp -d, mode 700)
+  # and run from there, so no other account can create or change the file
+  # between download and run. The folder is removed afterwards.
   timeout 600 bash -c '
-    curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 https://claude.ai/install.sh -o /tmp/claude-installer.sh \
-      && bash /tmp/claude-installer.sh latest
+    d=$(mktemp -d) || exit 1
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 https://claude.ai/install.sh -o "$d/install.sh" \
+      && bash "$d/install.sh" latest
     rc=$?
-    rm -f /tmp/claude-installer.sh
+    rm -rf "$d"
     exit $rc
   '
 } > /tmp/kivun-claude.log 2>&1

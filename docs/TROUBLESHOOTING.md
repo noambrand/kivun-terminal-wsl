@@ -245,7 +245,7 @@ tiny program that starts a hidden `cmd.exe` resembles patterns some AVs dislike.
 
 **Cause:** A prior launch (as a different WSL user) created the temp script with its ownership. Your current user can't overwrite it.
 
-The launcher now uses a per-UID path (`/tmp/kivun-claude-launch-<uid>.sh`) so this collision can't happen. For old installs, clean up manually:
+The launcher keeps this script in your own Linux home (`~/.cache/kivun-terminal/claude-launch.sh`), so this collision can't happen. For old installs, clean up manually:
 
 ```cmd
 wsl -d Ubuntu --user root -- rm -f /tmp/kivun-claude-launch.sh

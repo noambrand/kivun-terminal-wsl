@@ -188,7 +188,7 @@ wsl -d Ubuntu -- unix2dos "/mnt/c/Users/%USERNAME%/AppData/Local/Kivun-WSL/kivun
 
 **السبب:** تشغيل سابق (كمستخدم WSL ثاني) أنشأ السكربت المؤقت بملكيّته. مستخدمك الحالي ما بقدر يكتب فوقه.
 
-الـ launcher هلا بستخدم path لكل UID (`/tmp/kivun-claude-launch-<uid>.sh`) عشان هاد التضارب ما يصير. للتثبيتات القديمة، نضّف يدوي:
+الـ launcher هلا بستخدم path لكل UID (`~/.cache/kivun-terminal/claude-launch.sh`) عشان هاد التضارب ما يصير. للتثبيتات القديمة، نضّف يدوي:
 
 ```cmd
 wsl -d Ubuntu --user root -- rm -f /tmp/kivun-claude-launch.sh

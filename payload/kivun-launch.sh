@@ -963,12 +963,19 @@ else
 fi
 
 log "INFO - Creating temporary launch script"
-# Per-user path so a stale file left by a different UID (e.g. from an
-# earlier run as 'username' or root) can't block us with EPERM.
-LAUNCH_TMP="/tmp/kivun-claude-launch-$(id -u).sh"
+# Both scripts live in the user's own cache folder (mode 700), the same place
+# linux/kivun-launch.sh uses, not under a fixed name in the shared /tmp: only
+# this user can create or change them before Konsole runs them. A per-user
+# folder also means a stale file from another UID can't block us with EPERM.
+# If the cache folder can't be created, a fresh private mktemp -d folder is used.
+KIVUN_RUN_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kivun-terminal"
+if ! { mkdir -p "$KIVUN_RUN_DIR" && chmod 700 "$KIVUN_RUN_DIR"; } 2>/dev/null; then
+    KIVUN_RUN_DIR="$(mktemp -d)"
+fi
+LAUNCH_TMP="$KIVUN_RUN_DIR/claude-launch.sh"
 # Companion rcfile for the interactive shell the user lands in after Claude
 # exits (so the window stays open and `claude` brings them back).
-RC_TMP="/tmp/kivun-claude-rc-$(id -u).sh"
+RC_TMP="$KIVUN_RUN_DIR/claude-rc.sh"
 rm -f "$LAUNCH_TMP" 2>/dev/null
 cat > "$LAUNCH_TMP" << LAUNCHEOF
 #!/bin/bash -l
