@@ -120,9 +120,23 @@ namespace LaunchpadPicker
                     try { BeginInvoke((Action)Close); } catch { Close(); }
                 };
 
+                // The page and its frames stay on the app's own virtual host;
+                // any other navigation is cancelled.
+                c.NavigationStarting += (s2, e2) =>
+                {
+                    if (!IsAppPage(e2.Uri)) e2.Cancel = true;
+                };
+                c.FrameNavigationStarting += (s2, e2) =>
+                {
+                    if (!IsAppPage(e2.Uri)) e2.Cancel = true;
+                };
+
+                // A request for a new window never opens one inside the picker.
+                // Only this project's GitHub links go to the default browser.
                 c.NewWindowRequested += (s2, e2) =>
                 {
                     e2.Handled = true;
+                    if (!IsProjectLink(e2.Uri)) return;
                     try { Process.Start(new ProcessStartInfo(e2.Uri) { UseShellExecute = true }); } catch { }
                 };
 
@@ -138,6 +152,27 @@ namespace LaunchpadPicker
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Close();
             }
+        }
+
+        private const string ProjectUrl = "https://github.com/noambrand/kivun-terminal-wsl";
+
+        // True for pages served from the install folder via the virtual host.
+        internal static bool IsAppPage(string uri)
+        {
+            return !string.IsNullOrEmpty(uri)
+                && uri.StartsWith("https://" + VirtualHost + "/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Same rule as isTrustedUpdateUrl() in folder-picker.hta: this repo's
+        // GitHub pages and release downloads only, with no quote or whitespace.
+        internal static bool IsProjectLink(string uri)
+        {
+            if (string.IsNullOrEmpty(uri)) return false;
+            foreach (char ch in uri)
+                if (ch == '"' || char.IsWhiteSpace(ch)) return false;
+            return uri == ProjectUrl
+                || uri.StartsWith(ProjectUrl + "/", StringComparison.Ordinal)
+                || uri.StartsWith("https://objects.githubusercontent.com/", StringComparison.Ordinal);
         }
     }
 }
