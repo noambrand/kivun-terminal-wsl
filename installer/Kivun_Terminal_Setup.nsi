@@ -83,7 +83,8 @@ VIAddVersionKey "LegalCopyright" "(C) 2026 ${PRODUCT_PUBLISHER}"
 ; Previously the installer wrote NO log to the Windows filesystem, so a
 ; failure in the WSL section (e.g. "WSL not installed") left the user with
 ; only a transient MessageBox and nothing to send to support. The apt steps
-; log inside WSL (/tmp/kivun-*.log) but those don't exist until WSL works.
+; log inside WSL (/var/log/kivun-apt.log, /tmp/kivun-claude.log) but those
+; don't exist until WSL works.
 ; Mirror the launcher's logging (payload/kivun-terminal.bat writes
 ; %LOCALAPPDATA%\Kivun-WSL\LAUNCH_LOG.txt) on the installer side.
 ; =================================================================
@@ -92,6 +93,14 @@ Var LOGFILE
 ; "Ubuntu-24.04"/"Ubuntu-22.04" is REUSED instead of registering a duplicate
 ; "Ubuntu". (v1.5.8)
 Var DISTRO
+; Full path of wsl.exe for every nsExec call. A bare program name ("wsl",
+; "cmd") is looked up first in the folder Setup.exe was started from (usually
+; Downloads) and only then in the system folders, so every nsExec command
+; names its program by full path: "$WSL_EXE" and "$SYSDIR\cmd.exe".
+; Resolved in .onInit: Sysnative = the real 64-bit System32 seen from this
+; 32-bit installer (same rule as the --status/--update/--shutdown calls),
+; plain System32 on 32-bit Windows.
+Var WSL_EXE
 
 !macro KLOG TEXT
   Push $R8
@@ -112,6 +121,11 @@ Function .onInit
   ; capture that failure.
   CreateDirectory "$LOCALAPPDATA\Kivun-WSL"
   !insertmacro KLOG "=== Kivun Terminal v${PRODUCT_VERSION} install started ==="
+  StrCpy $WSL_EXE "$WINDIR\System32\wsl.exe"
+  ${If} ${FileExists} "$WINDIR\Sysnative\wsl.exe"
+    StrCpy $WSL_EXE "$WINDIR\Sysnative\wsl.exe"
+  ${EndIf}
+  !insertmacro KLOG "wsl.exe: $WSL_EXE"
 FunctionEnd
 
 ; =================================================================
@@ -140,9 +154,9 @@ Function CheckVirtualization
   Push $0
   Push $1
   StrCpy $R5 "OK"
-  nsExec::Exec 'cmd /c wmic path Win32_Processor get VirtualizationFirmwareEnabled /value 2>nul | findstr /i /c:=FALSE >nul'
+  nsExec::Exec '"$SYSDIR\cmd.exe" /c $SYSDIR\wbem\wmic.exe path Win32_Processor get VirtualizationFirmwareEnabled /value 2>nul | $SYSDIR\findstr.exe /i /c:=FALSE >nul'
   Pop $0
-  nsExec::Exec 'cmd /c wmic path Win32_ComputerSystem get HypervisorPresent /value 2>nul | findstr /i /c:=TRUE >nul'
+  nsExec::Exec '"$SYSDIR\cmd.exe" /c $SYSDIR\wbem\wmic.exe path Win32_ComputerSystem get HypervisorPresent /value 2>nul | $SYSDIR\findstr.exe /i /c:=TRUE >nul'
   Pop $1
   ${If} $0 == 0
   ${AndIf} $1 != 0
@@ -488,7 +502,7 @@ Section "WSL2 + Ubuntu" SEC_WSL
   ; as user; on older systems it may require admin, in which case we log
   ; and continue (user can run it themselves from admin shell if needed).
   DetailPrint "Setting WSL default version to 2 (best-effort)..."
-  nsExec::Exec 'wsl --set-default-version 2'
+  nsExec::Exec '"$WSL_EXE" --set-default-version 2'
   Pop $0
   ${If} $0 != 0
     DetailPrint "  Could not set WSL2 default (may need admin PowerShell: wsl --set-default-version 2). Continuing..."
@@ -498,11 +512,11 @@ Section "WSL2 + Ubuntu" SEC_WSL
   ; /TIMEOUT: a pending-reboot or half-started WSL can make this hang forever.
   ; A timeout reads as "Ubuntu not reachable" and falls through to the install
   ; branch below rather than freezing the installer.
-  nsExec::Exec /TIMEOUT=30000 'wsl -d $DISTRO -- echo OK'
+  nsExec::Exec /TIMEOUT=30000 '"$WSL_EXE" -d $DISTRO -- echo OK'
   Pop $0
   ${If} $0 != 0
     DetailPrint "Installing Ubuntu distribution (no admin needed once WSL2 is up)..."
-    nsExec::ExecToLog 'wsl --install -d Ubuntu --no-launch'
+    nsExec::ExecToLog '"$WSL_EXE" --install -d Ubuntu --no-launch'
     Pop $0
     ${If} $0 != 0
       !insertmacro KLOG "Ubuntu install (wsl --install -d Ubuntu) failed exit=$0"
@@ -516,7 +530,7 @@ Section "WSL2 + Ubuntu" SEC_WSL
     ; Attempt to ensure Ubuntu is on WSL2. Use nsExec::Exec (no log output)
     ; to suppress confusing wsl.exe messages when Ubuntu is already WSL2.
     DetailPrint "Ensuring Ubuntu uses WSL2..."
-    nsExec::Exec 'wsl --set-version $DISTRO 2'
+    nsExec::Exec '"$WSL_EXE" --set-version $DISTRO 2'
     Pop $0
     ${If} $0 == 0
       DetailPrint "Ubuntu converted to WSL2 successfully."
@@ -535,10 +549,10 @@ Section "WSL2 + Ubuntu" SEC_WSL
   ; Restart the distro so WSLg is owned by the new user and so Claude installs
   ; into the user's home (not /root) in the next section.
   DetailPrint "Ensuring a non-root Ubuntu user (Claude won't run as root)..."
-  nsExec::ExecToLog 'cmd /c type "$INSTDIR\kivun-ensure-user.sh" | wsl -d $DISTRO --user root -- bash -s'
+  nsExec::ExecToLog '"$SYSDIR\cmd.exe" /c type "$INSTDIR\kivun-ensure-user.sh" | "$WSL_EXE" -d $DISTRO --user root -- bash -s'
   Pop $0
   !insertmacro KLOG "ensure non-root user exit=$0"
-  nsExec::Exec 'wsl --terminate $DISTRO'
+  nsExec::Exec '"$WSL_EXE" --terminate $DISTRO'
 SectionEnd
 
 Section "Konsole + window tools" SEC_KONSOLE
@@ -567,7 +581,7 @@ Section "Konsole + window tools" SEC_KONSOLE
   ; tell the user the truth, instead of sending them to chase a network problem.
   ; /TIMEOUT so a stuck WSL can't hang the installer here either; a timeout is
   ; treated exactly like "Ubuntu not ready" and surfaces the guidance below.
-  nsExec::Exec /TIMEOUT=30000 'wsl -d $DISTRO -u root -- bash -c "echo ubuntu_ok"'
+  nsExec::Exec /TIMEOUT=30000 '"$WSL_EXE" -d $DISTRO -u root -- bash -c "echo ubuntu_ok"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Ubuntu isn't ready yet (code $0).$\r$\n$\r$\nMost common causes:$\r$\n  - WSL was just installed and Windows hasn't been RESTARTED yet (a restart is required before Linux can start), or$\r$\n  - this installer was NOT run as Administrator, so the first-time WSL/Ubuntu setup couldn't finish.$\r$\n$\r$\nFIX: Close this. If you recently installed WSL, RESTART your computer first. Then RIGHT-CLICK the installer, choose 'Run as administrator', and run it again.$\r$\n$\r$\nClick OK to try the package step anyway, or Cancel to stop here." IDOK ubuntu_ready_ok
@@ -576,16 +590,16 @@ Section "Konsole + window tools" SEC_KONSOLE
   ${EndIf}
 
   DetailPrint "[1/7] Updating package lists (~30-60 seconds)..."
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "apt-get update -qq -y > /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "apt-get update -qq -y > /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Ubuntu packages couldn't be updated (code $0).$\r$\n$\r$\nMost common cause: the installer wasn't run as Administrator, or Ubuntu/WSL isn't fully set up yet. Close this, RIGHT-CLICK the installer -> 'Run as administrator', and run it again (reboot first if WSL was just installed).$\r$\n$\r$\nLess commonly: Ubuntu has no internet. Check the log: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nClick OK to continue anyway, or Cancel to abort." IDOK konsole_ok_1
+    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Ubuntu packages couldn't be updated (code $0).$\r$\n$\r$\nMost common cause: the installer wasn't run as Administrator, or Ubuntu/WSL isn't fully set up yet. Close this, RIGHT-CLICK the installer -> 'Run as administrator', and run it again (reboot first if WSL was just installed).$\r$\n$\r$\nLess commonly: Ubuntu has no internet. Check the log: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nClick OK to continue anyway, or Cancel to abort." IDOK konsole_ok_1
       Abort "Cancelled by user."
     konsole_ok_1:
   ${EndIf}
 
   DetailPrint "[2/7] Installing wmctrl (~20-40 seconds)..."
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wmctrl >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wmctrl >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install wmctrl (code $0).$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_2
@@ -594,7 +608,7 @@ Section "Konsole + window tools" SEC_KONSOLE
   ${EndIf}
 
   DetailPrint "[3/7] Installing xdotool (~20-40 seconds)..."
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xdotool >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xdotool >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install xdotool (code $0).$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_3
@@ -611,7 +625,7 @@ Section "Konsole + window tools" SEC_KONSOLE
   ; Konsole is an X11 client, so layout switching is driven by setxkbmap on the
   ; X server instead of by WSLg/Windows. Without it the toggle silently no-ops
   ; (the v1.5.11 "language not switching" regression, found on the resolute box).
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq x11-utils x11-xserver-utils x11-xkb-utils fonts-noto-color-emoji fonts-freefont-ttf >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq x11-utils x11-xserver-utils x11-xkb-utils fonts-noto-color-emoji fonts-freefont-ttf >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install x11-utils (code $0).$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_4
@@ -630,7 +644,7 @@ Section "Konsole + window tools" SEC_KONSOLE
   ; Hebrew font and forcing the FreeMono fallback. We try "culmus" first, then
   ; "fonts-culmus". Best-effort: if both fail, FreeMono still renders Hebrew, so
   ; we only note it in the log — no error dialog, no Abort.
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq culmus >> /tmp/kivun-apt.log 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-culmus >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq culmus >> /var/log/kivun-apt.log 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fonts-culmus >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
     DetailPrint "      Note: Culmus (Miriam Mono CLM) did not install; Hebrew will use FreeMono. Non-fatal."
@@ -643,16 +657,16 @@ Section "Konsole + window tools" SEC_KONSOLE
   ; package manager (e.g. nvm). apt-get install nodejs can fail with exit
   ; code 100 ("held broken packages") in that case. So: check first, only
   ; install via apt if truly missing.
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "command -v node >/dev/null 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "command -v node >/dev/null 2>&1"'
   Pop $0
   ${If} $0 == 0
     DetailPrint "      Node already present, skipping apt install."
   ${Else}
     DetailPrint "      Node missing, installing nodejs + npm via apt..."
-    nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs npm >> /tmp/kivun-apt.log 2>&1"'
+    nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs npm >> /var/log/kivun-apt.log 2>&1"'
     Pop $0
     ${If} $0 != 0
-      MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Node.js + npm (code $0).$\r$\n$\r$\nThe statusline at the bottom of Claude Code TUI won't work without Node.$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nClick OK to continue (you can install manually later), or Cancel to abort." IDOK konsole_ok_node
+      MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Node.js + npm (code $0).$\r$\n$\r$\nThe statusline at the bottom of Claude Code TUI won't work without Node.$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nClick OK to continue (you can install manually later), or Cancel to abort." IDOK konsole_ok_node
         Abort "Cancelled by user."
       konsole_ok_node:
     ${EndIf}
@@ -661,19 +675,19 @@ Section "Konsole + window tools" SEC_KONSOLE
   DetailPrint "[6/7] Downloading Konsole + KDE dependencies..."
   DetailPrint "      (3-8 minutes. Downloads ~300MB of packages.)"
   DetailPrint "      The installer is working - please be patient."
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --download-only konsole >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --download-only konsole >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to download Konsole packages (code $0).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_5
+    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to download Konsole packages (code $0).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_5
       Abort "Cancelled by user."
     konsole_ok_5:
   ${EndIf}
 
   DetailPrint "[7/7] Unpacking and configuring Konsole (~2-4 minutes)..."
-  nsExec::Exec 'wsl -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq konsole >> /tmp/kivun-apt.log 2>&1"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq konsole >> /var/log/kivun-apt.log 2>&1"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Konsole (code $0).$\r$\n$\r$\nIf earlier package steps also failed, the usual cause is the installer not being run as Administrator (right-click -> 'Run as administrator' and run it again).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /tmp/kivun-apt.log$\r$\n$\r$\nYou can retry later via:$\r$\n  wsl -d $DISTRO -u root -- apt-get install -y konsole$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_6
+    MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Failed to install Konsole (code $0).$\r$\n$\r$\nIf earlier package steps also failed, the usual cause is the installer not being run as Administrator (right-click -> 'Run as administrator' and run it again).$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /var/log/kivun-apt.log$\r$\n$\r$\nYou can retry later via:$\r$\n  wsl -d $DISTRO -u root -- apt-get install -y konsole$\r$\n$\r$\nClick OK to continue or Cancel to abort." IDOK konsole_ok_6
       Abort "Cancelled by user."
     konsole_ok_6:
   ${Else}
@@ -690,7 +704,7 @@ Section "Claude Code CLI" SEC_CLAUDE
   ; install for any user who also has Claude on Windows, leaving the
   ; launcher to drive the Windows binary (TUI opens then dies). Rejecting
   ; /mnt/* paths mirrors resolve-claude-bin.js, which prefers native slots.
-  nsExec::Exec 'wsl -d $DISTRO -- bash -lc "command -v claude | grep -q -v ^/mnt/"'
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -- bash -lc "command -v claude | grep -q -v ^/mnt/"'
   Pop $0
   ${If} $0 != 0
     DetailPrint "Installing Claude Code CLI via official installer (~1-2 minutes)..."
@@ -711,7 +725,7 @@ Section "Claude Code CLI" SEC_CLAUDE
     ; "install failed, run this by hand" dialog) auto-recovers instead of
     ; surfacing a manual-command MessageBox to the user. --retry-all-errors
     ; covers HTTP errors too, not just connection failures.
-    nsExec::Exec 'wsl -d $DISTRO -- bash -lc "set -o pipefail; T=$(mktemp /tmp/claude-install-XXXXXX.sh) && curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 -o \"$T\" https://claude.ai/install.sh > /tmp/kivun-claude.log 2>&1 && [ -s \"$T\" ] && bash \"$T\" >> /tmp/kivun-claude.log 2>&1; rm -f \"$T\""'
+    nsExec::Exec '"$WSL_EXE" -d $DISTRO -- bash -lc "set -o pipefail; T=$(mktemp /tmp/claude-install-XXXXXX.sh) && curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 -o \"$T\" https://claude.ai/install.sh > /tmp/kivun-claude.log 2>&1 && [ -s \"$T\" ] && bash \"$T\" >> /tmp/kivun-claude.log 2>&1; rm -f \"$T\""'
     Pop $0
     ${If} $0 != 0
       DetailPrint "Installer script failed, trying npm fallback (~2-3 minutes)..."
@@ -723,13 +737,13 @@ Section "Claude Code CLI" SEC_CLAUDE
       ; ("no write permission to npm prefix") and users were frozen on an old
       ; version. A user-owned prefix keeps auto-update working; this matches
       ; `claude /doctor`'s own remediation. NSIS: '' is a literal single quote.
-      nsExec::Exec 'wsl -d $DISTRO -u root -- bash -lc "apt-get install -y -qq nodejs npm >> /tmp/kivun-claude.log 2>&1"'
+      nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -lc "apt-get install -y -qq nodejs npm >> /var/log/kivun-apt.log 2>&1"'
       Pop $0
-      nsExec::Exec 'wsl -d $DISTRO -- bash -lc "mkdir -p $HOME/.npm-global && npm config set prefix $HOME/.npm-global >> /tmp/kivun-claude.log 2>&1"'
+      nsExec::Exec '"$WSL_EXE" -d $DISTRO -- bash -lc "mkdir -p $HOME/.npm-global && npm config set prefix $HOME/.npm-global >> /tmp/kivun-claude.log 2>&1"'
       Pop $0
-      nsExec::Exec 'wsl -d $DISTRO -- bash -lc "grep -qxF ''export PATH=$HOME/.npm-global/bin:$PATH'' $HOME/.bashrc 2>/dev/null || echo ''export PATH=$HOME/.npm-global/bin:$PATH'' >> $HOME/.bashrc"'
+      nsExec::Exec '"$WSL_EXE" -d $DISTRO -- bash -lc "grep -qxF ''export PATH=$HOME/.npm-global/bin:$PATH'' $HOME/.bashrc 2>/dev/null || echo ''export PATH=$HOME/.npm-global/bin:$PATH'' >> $HOME/.bashrc"'
       Pop $0
-      nsExec::Exec 'wsl -d $DISTRO -- bash -lc "npm install -g @anthropic-ai/claude-code >> /tmp/kivun-claude.log 2>&1"'
+      nsExec::Exec '"$WSL_EXE" -d $DISTRO -- bash -lc "npm install -g @anthropic-ai/claude-code >> /tmp/kivun-claude.log 2>&1"'
       Pop $0
       ${If} $0 != 0
         MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL "Claude Code CLI installation failed.$\r$\n$\r$\nLog: wsl -d $DISTRO -- cat /tmp/kivun-claude.log$\r$\n$\r$\nThis is usually a temporary network issue - clicking OK and re-running the installer often succeeds.$\r$\n$\r$\nIf it keeps failing, you can install it manually (in WSL):$\r$\n  T=$(mktemp) && curl -fsSL --retry 5 -o $T https://claude.ai/install.sh && [ -s $T ] && bash $T && rm -f $T$\r$\n$\r$\nStill stuck? Open $\"Kivun Diagnostics$\" from the Start Menu and email the report to noambbb@gmail.com.$\r$\n$\r$\nClick OK to continue, or Cancel to abort." IDOK claude_continue

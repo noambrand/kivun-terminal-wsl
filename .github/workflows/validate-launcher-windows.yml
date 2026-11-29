@@ -662,6 +662,41 @@ jobs:
             || (echo "FAIL: $NSI no longer preserves an existing config.txt on upgrade"; exit 1)
           echo "PASS: installer preserves an existing config.txt on upgrade"
 
+      - name: Verify installer starts every program by full path
+        run: |
+          set -eu
+          NSI=installer/Kivun_Terminal_Setup.nsi
+          # nsExec hands its string to CreateProcess, which looks up a bare
+          # program name ("wsl", "cmd") in Setup.exe's own folder first. Every
+          # nsExec command must therefore start with a quoted full path, and
+          # no cmd.exe pipe may start a bare program either (pipes inside the
+          # bash -c "..." strings run in Linux and are not checked).
+          bare=$(tr -d '\r' < "$NSI" | grep -nE "^[[:space:]]*nsExec::[A-Za-z]+( /TIMEOUT=[0-9]+)? '[^\"]" || true)
+          if [ -n "$bare" ]; then
+            echo "FAIL: nsExec command starts with a bare program name:"; echo "$bare"; exit 1
+          fi
+          piped=$(tr -d '\r' < "$NSI" | grep -nE "^[[:space:]]*nsExec::.*cmd\.exe\" /c " \
+                  | grep -E "\|[[:space:]]*[A-Za-z]" || true)
+          if [ -n "$piped" ]; then
+            echo "FAIL: a cmd.exe pipe inside nsExec starts a bare program name:"; echo "$piped"; exit 1
+          fi
+          # $WSL_EXE must be resolved (Sysnative first) before any section runs.
+          init=$(tr -d '\r' < "$NSI" | awk '/^Function \.onInit/{f=1} f{print} f&&/^FunctionEnd/{exit}')
+          echo "$init" | grep -q 'StrCpy \$WSL_EXE "\$WINDIR\\System32\\wsl.exe"' \
+            || { echo "FAIL: .onInit does not set \$WSL_EXE"; exit 1; }
+          echo "$init" | grep -q 'StrCpy \$WSL_EXE "\$WINDIR\\Sysnative\\wsl.exe"' \
+            || { echo "FAIL: .onInit does not prefer Sysnative\\wsl.exe"; exit 1; }
+          echo "PASS: every nsExec program is started by full path"
+          # Commands run as root inside WSL write their output to a root-owned
+          # folder (/var/log), never to a fixed name in the shared /tmp.
+          roottmp=$(tr -d '\r' < "$NSI" | grep -nE "^[[:space:]]*nsExec::.*-u root .*/tmp/" || true)
+          if [ -n "$roottmp" ]; then
+            echo "FAIL: a root nsExec command writes to /tmp:"; echo "$roottmp"; exit 1
+          fi
+          [ "$(grep -c '/var/log/kivun-apt.log' "$NSI")" -ge 9 ] \
+            || { echo "FAIL: root apt steps no longer log to /var/log/kivun-apt.log"; exit 1; }
+          echo "PASS: root apt output goes to /var/log/kivun-apt.log"
+
       - name: Verify v1.5.8 distro-reuse + window-visible + diagnostics-desktop invariants
         run: |
           set -eu
@@ -689,9 +724,9 @@ jobs:
           # 'wsl -d Ubuntu' execution calls (messages/comments are fine).
           grep -q 'kivun-detect-distro.cmd' "$NSI" \
             || (echo "FAIL: $NSI never runs the distro picker — it could register a duplicate Ubuntu"; exit 1)
-          grep -q "wsl -d \$DISTRO" "$NSI" \
+          grep -q 'nsExec::.*"\$WSL_EXE" -d \$DISTRO' "$NSI" \
             || (echo "FAIL: $NSI no longer routes wsl calls through \$DISTRO"; exit 1)
-          if grep -nE "nsExec::Exec.*'wsl -d Ubuntu" "$NSI"; then
+          if grep -nE "nsExec::Exec.*'(wsl|\"\\\$WSL_EXE\") -d Ubuntu" "$NSI"; then
             echo "FAIL: $NSI has a hardcoded 'wsl -d Ubuntu' nsExec call — should use \$DISTRO" >&2
             exit 1
           fi
