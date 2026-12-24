@@ -34,8 +34,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Hebrew and Arabic replies start from the right and numbers stay in their place, also when
   Claude redraws the screen and when Kivun is started from a Windows Terminal tab. The status
   line and other left-to-right rows keep their colors beside right-to-left text.
-- When Claude Code redraws the screen, the first line of a Hebrew or Arabic reply stays on the
-  right, numbers stay beside the words they belong to, and each line keeps its own color.
 - Konsole does not draw a colored bar at the left edge while Claude redraws the screen.
 - On Linux, Claude uses the output style you chose in it, and `--continue` or `--resume` in a
   folder with no conversation opens a fresh session. Run `linux/install.sh` again to get both.
