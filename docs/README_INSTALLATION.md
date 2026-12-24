@@ -58,7 +58,7 @@ If WSL was just installed and Windows asks you to **reboot**, reboot, then run t
 
 Three ways to start:
 
-- **Desktop shortcut** - double-click `Kivun Terminal`. Opens a folder picker dialog: type/paste a Windows path or browse the tree, then click **Launch Kivun Terminal**. Cancel falls back to `%USERPROFILE%`. The same dialog has an **Edit Default Flags** button that opens `config.txt` for editing.
+- **Desktop shortcut** - double-click `Kivun Terminal`. Opens a folder picker dialog: type/paste a Windows path or browse the tree, then click **Launch Kivun Terminal**. Cancel falls back to `%USERPROFILE%`. The same dialog has an **Open config.txt (advanced)** button that opens `config.txt` for editing.
 - **Right-click a folder** - choose *Open with Kivun Terminal* (if you enabled this component). Opens in that folder.
 - **From CMD** - `"%LOCALAPPDATA%\Kivun-WSL\kivun-terminal.bat" "C:\path\to\project"`.
 
@@ -69,15 +69,21 @@ On first launch, Claude Code will prompt you to authenticate with your Pro/Max s
 Edit `%LOCALAPPDATA%\Kivun-WSL\config.txt`:
 
 ```ini
-CLAUDE_FLAGS=                  # space-separated flags appended to every claude invocation; e.g. --model opus --continue
-FOLDER_PICKER=true             # show the picker dialog from the desktop shortcut; false skips and opens in %USERPROFILE%
-PRIMARY_LANGUAGE=hebrew        # or arabic, persian, urdu, pashto, kurdish, dari, uyghur, sindhi, azerbaijani
-RESPONSE_LANGUAGE=english      # controls --append-system-prompt sent to Claude
-TEXT_DIRECTION=rtl             # rtl = Hebrew/Arabic input hugs right edge; ltr = default
-AUTO_INSTALL_CLAUDE=true       # auto-install Claude Code on first launch if missing
+# space-separated flags appended to every claude invocation, e.g. --model opus --continue
+CLAUDE_FLAGS=
+# show the picker dialog from the desktop shortcut; false skips and opens in %USERPROFILE%
+FOLDER_PICKER=true
+# or arabic, persian, urdu, pashto, kurdish, dari, uyghur, sindhi, azerbaijani
+PRIMARY_LANGUAGE=hebrew
+# controls --append-system-prompt sent to Claude
+RESPONSE_LANGUAGE=english
+# rtl = Hebrew/Arabic input hugs right edge; ltr = default
+TEXT_DIRECTION=rtl
+# auto-install Claude Code on first launch if missing
+AUTO_INSTALL_CLAUDE=true
 ```
 
-The full reference list (~25 supported Claude flags from `claude --help`) lives at the bottom of `config.txt`.
+The full reference list (~25 supported Claude flags from `claude --help`) lives at the top of `config.txt`.
 
 Save, then close and reopen Kivun Terminal for changes to take effect.
 

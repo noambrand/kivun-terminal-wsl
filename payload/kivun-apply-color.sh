@@ -85,6 +85,13 @@ fi
 # the profile above omits ColorScheme=, so Konsole shows its own look and a stale
 # scheme file (if any) is simply never referenced - same as kivun-launch.sh.
 if [ "$KIVUN_USE_SCHEME" = "1" ]; then
+# Yellow and grey text has to stay readable on the chosen background as well:
+# a dark amber on a light background, a mid grey on a dark one.
+if [ "$KIVUN_FG_RGB" = "12,12,12" ]; then
+    KIVUN_YELLOW_RGB="128,98,0"; KIVUN_YELLOW2_RGB="110,84,0"; KIVUN_GREY_RGB="0,0,0"
+else
+    KIVUN_YELLOW_RGB="193,156,0"; KIVUN_YELLOW2_RGB="171,138,0"; KIVUN_GREY_RGB="130,130,130"
+fi
 cat > "$SCHEME" << CSEOF
 [Background]
 Color=$KIVUN_BG_RGB
@@ -102,7 +109,7 @@ Color=12,12,12
 Color=12,12,12
 
 [Color0Intense]
-Color=0,0,0
+Color=$KIVUN_GREY_RGB
 
 [Color1]
 Color=197,15,31
@@ -123,13 +130,13 @@ Color=19,161,14
 Color=15,128,11
 
 [Color3]
-Color=193,156,0
+Color=$KIVUN_YELLOW_RGB
 
 [Color3Faint]
-Color=193,156,0
+Color=$KIVUN_YELLOW_RGB
 
 [Color3Intense]
-Color=171,138,0
+Color=$KIVUN_YELLOW2_RGB
 
 [Color4]
 Color=0,0,160

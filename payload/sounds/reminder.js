@@ -56,6 +56,14 @@ function newToken() {
 
 function arm() {
   if (!enabled() || !repeatEnabled()) return;
+  // Same rule as play.js: nothing to repeat when the last reply asked nothing.
+  try {
+    const player = require('./play.js');
+    const ctx = player.hookContext();
+    if (ctx.notification_type === 'idle_prompt' && !player.lastReplyAsks(ctx)) return;
+  } catch (_) {
+    /* unknown -> arm */
+  }
   const token = newToken();
   try {
     fs.writeFileSync(LOCK, token);

@@ -652,6 +652,20 @@ Section "Konsole + window tools" SEC_KONSOLE
     DetailPrint "      Miriam Mono CLM installed."
   ${EndIf}
 
+  DetailPrint "[4c/7] Installing the audio player for the voice alerts..."
+  ; payload\sounds\play.js plays the alerts with paplay (package
+  ; pulseaudio-utils) through WSLg. Ubuntu's WSL image ships no audio player,
+  ; so without this step the alerts are switched on but silent. Its own apt
+  ; call for the same reason as Culmus above, and best-effort in the same way:
+  ; no error dialog, no Abort.
+  nsExec::Exec '"$WSL_EXE" -d $DISTRO -u root -- bash -c "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq pulseaudio-utils >> /var/log/kivun-apt.log 2>&1"'
+  Pop $0
+  ${If} $0 != 0
+    DetailPrint "      Note: the audio player did not install; the voice alerts stay silent. Non-fatal."
+  ${Else}
+    DetailPrint "      Audio player installed."
+  ${EndIf}
+
   DetailPrint "[5/7] Ensuring Node.js is available..."
   ; Node may already be installed by Claude's installer or an external
   ; package manager (e.g. nvm). apt-get install nodejs can fail with exit

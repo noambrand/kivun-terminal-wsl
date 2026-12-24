@@ -3,12 +3,18 @@
 </p>
 
 <p align="center">
-  <img src="assets/Kivun_Terminal_v1.4.13.gif" width="700" alt="Kivun Terminal demo - Hebrew RTL Claude Code session">
+  <strong>For Hebrew, Arabic and Persian replies right to left on Windows, start with <a href="https://github.com/noambrand/Launchpad-CLI">Launchpad CLI</a>, the main product.</strong><br>
+  One installer, no WSL, no administrator rights, and features arrive there first.<br>
+  Choose Kivun Terminal when the whole screen has to read right to left (tool output, question boxes, permission prompts and the input box), or when you work on a Linux desktop.<br>
+  Launchpad in your language: <a href="https://github.com/noambrand/Launchpad-CLI">English</a> &bull; <a href="https://github.com/noambrand/Launchpad-CLI#%D7%A2%D7%91%D7%A8%D7%99%D7%AA">עברית</a> &bull; <a href="https://github.com/noambrand/Launchpad-CLI/blob/main/README.ar.md">العربية</a> &bull; <a href="https://github.com/noambrand/Launchpad-CLI/blob/main/README.fa.md">فارسی</a>
 </p>
 
 <p align="center">
-  <em>📹 Demo: Hebrew Claude Code session inside Kivun Terminal.
-  Full video (2:38): <a href="https://github.com/noambrand/kivun-terminal-wsl/releases/latest/download/Kivun_Terminal_v1.4.13.mp4">download MP4 (2.4 MB)</a>.</em>
+  <img src="assets/kivun-demo.gif" width="700" alt="Kivun Terminal demo: a Hebrew request, Claude's answer and a question box, right to left, with the status line below">
+</p>
+
+<p align="center">
+  <em>📹 A Hebrew request, Claude's answer and a question box, all right to left, with the status line below, in the real Kivun window.</em>
 </p>
 
 <p align="center">
@@ -23,13 +29,13 @@
 
 <h3 align="center">Real RTL Claude Code terminal. Hebrew, Arabic, Persian, Urdu and 8 more - rendered correctly, on Windows and Linux.</h3>
 
-<p align="center"><sub><strong>macOS support deprecated as of v1.2.4</strong> - no native Mac terminal renders mixed Hebrew+English correctly today. <a href="mac/README.md">Details &amp; uninstall instructions →</a></sub></p>
+<p align="center"><sub><strong>macOS support deprecated as of v1.2.4</strong> - in our 2026-05 tests no native Mac terminal rendered mixed Hebrew+English correctly. Gal Tidhar's guide describes a working setup: <a href="https://gal.tidhar.org.il/blog/hebrew-terminal/">I made my terminal speak Hebrew</a>. <a href="mac/README.md">Details &amp; uninstall instructions →</a></sub></p>
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> &bull;
   <a href="#kivun-terminal-or-launchpad-cli">Kivun or Launchpad?</a> &bull;
   <a href="#bidi-wrapper">BiDi Wrapper</a> &bull;
-  <a href="#architecture">Architecture</a> &bull;
+  <a href="#tech-stack">Tech Stack</a> &bull;
   <a href="#configuration">Configuration</a> &bull;
   <a href="docs/CHANGELOG.md">Changelog</a> &bull;
   <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a>
@@ -70,10 +76,10 @@ Choose Kivun Terminal only when one of these is a must:
 | **Claude's Hebrew / Arabic / Persian replies, right to left** | ✅ On Windows, with Claude Code, plus a preview above the input box while you type | ✅ |
 | **Right to left in tool output, question boxes and the input box** | ❌ | ✅ |
 | **Copying right-to-left text** | `/copy` copies Claude's last reply as clean text | Mouse copy keeps the right order |
-| **Live status bar** | Model, context, tokens, session and weekly limits with a countdown and the exact day and hour of each reset, your plan and the Claude Code version | Model, context, tokens, session and weekly limits with a countdown to each reset |
-| **Voice alerts** | 4 alerts, regular or funny, in 11 voices | 4 alerts, regular or funny, in one voice |
+| **Live status bar** | Model, context, tokens, session and weekly limits with a countdown and the exact day and hour of each reset, your plan and the Claude Code version | Model, context, tokens, session and weekly limits with a countdown and the exact day and hour of each reset, your plan and the Claude Code version |
+| **Voice alerts** | 5 alerts, regular or funny, in 11 voices | 4 alerts, regular or funny, in one voice |
 | **Folder picker, named profiles, terminal color, right-click "Open with…"** | ✅ | ✅ |
-| **Auto-continue after the 5-hour limit resets** (opt-in) | ✅ | ✅ |
+| **Work continues by itself after a usage limit resets** | ✅ Claude Code does it | ✅ Claude Code does it |
 
 **[Get Launchpad CLI →](https://github.com/noambrand/Launchpad-CLI)**
 
@@ -91,10 +97,10 @@ Choose Kivun Terminal only when one of these is a must:
   <img src="assets/picker.png" alt="Kivun Terminal folder picker (v1.4.8) - folder selection up top, an Advanced options toggle that hides model / flags / startup slash-commands / env-vars by default, and a yellow 'Update available' banner that checks GitHub Releases on launch and offers a one-click Download button" width="780">
 </p>
 
-- **🆕 Named profiles (v1.4.0+)** - save folder + model + flags + startup slash-commands + environment variables per project. The chip row at the top of the picker lets you switch between profiles in one click; the active profile is highlighted blue. Per-profile env vars (`ANTHROPIC_API_KEY`, `DEBUG`, custom `MCP_*`, …) are propagated through `WSLENV` on Windows / `export` on Linux so they reach the Claude Code session. Values are masked in the resolved-command preview by default for screenshot safety; click `👁 show values` to reveal.
-- **Folder picker dialog** on the desktop shortcut (screenshot above) - browse the folder tree **or** type/paste a Windows path, plus inline radio-button model selection (Opus / Sonnet / Haiku), one-click flag chips (Respond in Hebrew, High effort, Auto-accept file edits, Read-only, etc.), and a textarea for startup slash commands like `/voicemode:converse`.
+- **🆕 Named profiles (v1.4.0+)** - save folder + model + flags + startup slash-commands + environment variables per project. The chip row at the top of the picker lets you switch between profiles in one click; the active profile is highlighted blue. A profile keeps its folder when you launch another folder once; the **Save folder** button beside the path box changes it. Per-profile env vars (`ANTHROPIC_API_KEY`, `DEBUG`, custom `MCP_*`, …) are propagated through `WSLENV` on Windows / `export` on Linux so they reach the Claude Code session. Values are masked in the resolved-command preview by default for screenshot safety; click `👁 show values` to reveal.
+- **Folder picker dialog** on the desktop shortcut (screenshot above) - browse the folder tree **or** type/paste a Windows path, plus inline radio-button model selection (Opus / Sonnet / Haiku), one-click **Quick options** (Respond in Hebrew, Plan first, Auto, High / Extra high / Max effort, Auto-accept file edits, Read-only, etc.), and a textarea for startup slash commands like `/voicemode:converse`.
 - **Right-click "Open with Kivun Terminal"** on any folder in File Explorer - launches straight into that folder, skipping the picker.
-- **Live two-line statusline** at the bottom of every Claude Code session - model, context %, total tokens, session duration, and 5-hour / 7-day usage with countdown to reset.
+- **Live two-line statusline** at the bottom of every Claude Code session - model, context %, tokens of the main conversation and of its helper agents, session duration, 5-hour / 7-day usage with a countdown and the exact day and hour of each reset, your plan and the Claude Code version.
 - **Choose your terminal background color** for Konsole, right in the folder picker's **Advanced options** (or via `TERMINAL_COLOR=` in the config). Light-blue Kivun (`#C8E6FF`) on by default; switch to `dark`, `black`, `white`, `default` (your emulator's own theme), or any custom hex like `#1e1e2e`. Text color is picked automatically for readability. **Apply now** shows a color change in a new tab (Ctrl+Shift+T) right away; otherwise it applies on your next launch.
 - **Cap WSL's memory** from the folder picker's **Advanced options** — WSL2 runs a small Linux VM that can hold a lot of RAM. Set a limit (saved to your `.wslconfig`); it takes effect after WSL next restarts.
 - **BiDi wrapper** that fixes Hebrew/Arabic/Persian rendering bugs in Claude Code's TUI (see [BiDi Wrapper](#bidi-wrapper) below for the seven specific fixes).
@@ -135,7 +141,7 @@ Supports apt (Debian/Ubuntu), dnf (Fedora/RHEL), pacman (Arch/Manjaro), zypper (
 
 ### macOS
 
-**Not supported as of v1.2.4.** No native macOS terminal renders mixed Hebrew + English correctly today (Apple Terminal lacks a BiDi engine, iTerm2 3.6.x mirrors Hebrew, WezTerm's `bidi_enabled` is half-broken in mixed scripts). For Hebrew work on Mac, use a Windows or Linux machine. Full context, evidence, and uninstall instructions in [`mac/README.md`](mac/README.md). Existing v1.2.x Mac users can still download the deprecated `.pkg` from the [v1.2.3 release](https://github.com/noambrand/kivun-terminal-wsl/releases/tag/v1.2.3) for rollback purposes.
+**Not supported as of v1.2.4.** In our 2026-05 tests no native macOS terminal rendered mixed Hebrew + English correctly (Apple Terminal lacks a BiDi engine, iTerm2 3.6.x mirrors Hebrew, WezTerm's `bidi_enabled` is half-broken in mixed scripts). Gal Tidhar's guide describes a working setup: [I made my terminal speak Hebrew](https://gal.tidhar.org.il/blog/hebrew-terminal/) (WezTerm with `bidi_enabled = true` plus the Miriam Mono CLM font). We have not tested it on a Mac. For Hebrew work on Mac, follow that guide or use a Windows or Linux machine. Full context, evidence, and uninstall instructions in [`mac/README.md`](mac/README.md). Existing v1.2.x Mac users can still download the deprecated `.pkg` from the [v1.2.3 release](https://github.com/noambrand/kivun-terminal-wsl/releases/tag/v1.2.3) for rollback purposes.
 
 > First run on Windows or Linux requires a Claude Pro/Max subscription or an [Anthropic API key](https://console.anthropic.com).
 
@@ -175,22 +181,22 @@ Nothing is sent on its own — you're in control. That's it; we'll take it from 
 
 A two-line live status bar at the bottom of every Claude Code session - the same `statusline.mjs` ships in all three installers and registers into `~/.claude/settings.json` automatically:
 
-> **MyProject** | 🟢 Sonnet 4.6 | Context 🟩🟩🟩🟩🟩⬜⬜⬜⬜⬜ 51% | tokens: 284K | 24:13
+> **MyProject** | 🟡 Sonnet 4.6 | Context 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ 51% | main: 284K tokens | agents: 0 tokens | duration:24m
 >
-> Session 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ 77% resets in 4h15m &nbsp;|&nbsp; Weekly 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16% resets in 6d18h
+> Session 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ 77% resets in 4h15m (Sun Jan 4 18:30) &nbsp;|&nbsp; Weekly 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16% resets in 6d18h (Sun Jan 11 08:15) &nbsp;|&nbsp; Max &nbsp;|&nbsp; v2.1.334
 
 | Field | What it shows |
 |-------|---------------|
 | **Model** | Active Claude model (color-coded: green = Opus, yellow = Sonnet/Haiku) |
 | **Context** | % of context window consumed (green/yellow/red) |
-| **Tokens** | Combined input + output across the whole session, **including sub-agents** |
-| **Session / Weekly** | Usage limit % with countdown to reset |
+| **main / agents** | Size of the main conversation at Claude's last reply (drops after `/compact`), and the tokens of its helper agents |
+| **Session / Weekly** | Usage limit % with a countdown and the exact day and hour of the reset. On the Ultra plan, Session reads `unlimited` |
+| **Plan and version** | Your Claude plan and the Claude Code version |
 
-> **When do the numbers update?** The bottom **Session / Weekly** bars come from
-> Claude's rate-limit headers, which only arrive **when Claude finishes a reply**.
-> So they refresh after each answer returns, not on a timer — a value is current
-> as of the most recent response, and won't move while you're typing or reading.
-> **Tokens** counts the whole session (sub-agents included) and grows as Claude works.
+> **When do the numbers update?** The **Session / Weekly** percentages and the token
+> counts change when Claude finishes a reply. The countdowns and the session duration
+> move every minute, also while you are typing or reading. Before Claude's first reply
+> the limits read `--`.
 
 ## Voice Alerts
 
@@ -202,14 +208,14 @@ that actually means it:
 |-------|-----------|-------|
 | **done** | Claude has genuinely finished — nothing left to do | on-demand (Claude runs it) |
 | **permission** | A genuine *allow this tool?* request (a file edit, a command) | `PermissionRequest` — real tool permissions only; question boxes & plan approval play *waiting* instead |
-| **waiting** | Claude has been waiting on you (~60s idle), or a question / plan-approval prompt is up | `Notification` (idle) + reclassified prompts |
+| **waiting** | Claude's last reply asked you something and you haven't answered (~60s idle), or a question / plan-approval prompt is up | `Notification` (idle) + reclassified prompts |
 | **save** | Manual intervention — act by hand | on-demand |
 
 **Regular or Funny mode** — every alert has a plain recording and a joke one (e.g. done:
 *"Done."* vs *"Done. I'll pretend that took effort."*). Switch with **Regular Sounds ON** /
 **Funny Sounds ON** or `node ~/.claude/sounds/voice.js mode regular|funny`. An optional
 **repeat reminder** (off by default) re-plays the *waiting* clip every couple of minutes
-once you've gone idle, until you respond.
+after Claude has asked you something, until you respond.
 
 Pure **Node.js** plus bundled `.wav` clips — no Python, no PowerShell. Toggle any time
 with `node ~/.claude/sounds/voice.js on|off|mode <m>|repeat on|off|status`, or the
@@ -219,7 +225,8 @@ with `node ~/.claude/sounds/voice.js on|off|mode <m>|repeat on|off|status`, or t
 **Make it yours — write your own jokes, in any language.** Every clip is a plain `.wav`
 in `~/.claude/sounds/regular/` and `funny/`. Record your own punchlines, or clips in
 Hebrew, Arabic, or any language, and drop them in as `done.wav`, `permission.wav`,
-`waiting.wav`, or `save.wav`. Full how-to in `sounds/README.md`.
+`waiting.wav`, or `save.wav`. Kivun never replaces a clip that is already there, so your
+recordings stay. Full how-to in `sounds/README.md`.
 
 ### Turn all voice alerts off (one global switch)
 
@@ -232,20 +239,19 @@ Two ways to do it, no commands needed:
 1. **In the launcher's picker** — open Kivun Terminal's launcher, expand **Advanced options
    → 🔊 Sound alerts**, and set **Sounds: Off**. It saves the instant you click, so you can
    just close the window; you don't have to start a session.
-2. **Double-click `Sound OFF.cmd`** in the `sounds` folder inside your WSL home
-   (`~/.claude/sounds`).
+2. **Double-click `Sound OFF.cmd`** in `%LOCALAPPDATA%\Kivun-WSL\sounds` (paste that path into
+   File Explorer's address bar). It turns the alerts off inside Ubuntu, where they run.
 
 **When does it take effect?** Immediately — in every window that's already open, with **no
 restart**. (The setting is re-read before every sound, so the very next alert obeys it.) It
 also **survives updates and reinstalls**, so once it's off it stays off until you set it back
-to **On** the same way. Nothing is removed or uninstalled — it's a reversible switch. Because
-Kivun runs in WSL, the picker writes this setting through `wsl -d Ubuntu`, so it applies to
-every WSL Claude session.
+to **On** the same way. Nothing is removed or uninstalled — it's a reversible switch. The
+picker writes this setting inside the Ubuntu that Kivun uses, so it applies to every Claude
+session there.
 
-> **WSL/Linux note:** Kivun runs Claude Code inside WSL, where audio is best-effort
-> (`paplay`/`aplay` via WSLg) and stays silent if no audio bridge is present. The
-> hooks and controls install regardless; full Windows-from-WSL playback is a planned
-> follow-up. On macOS and native Linux desktops the clips play normally.
+> **WSL/Linux note:** Kivun runs Claude Code inside WSL. The installer adds `paplay` (package
+> `pulseaudio-utils`) to Ubuntu to play the clips, and WSLg carries the sound to Windows. On
+> macOS and native Linux desktops the clips play directly.
 
 ## Terminal Theme
 
@@ -337,11 +343,16 @@ Per-platform config files (same schema across all three):
 | Linux | `~/.config/kivun-terminal/config.txt` |
 
 ```ini
-RESPONSE_LANGUAGE=hebrew         # 23+ languages supported
-TEXT_DIRECTION=rtl               # rtl or ltr
-KIVUN_BIDI_WRAPPER=on            # on (default) or off
-FOLDER_PICKER=true               # show the picker dialog from the desktop shortcut
-CLAUDE_FLAGS=                    # default Claude flags applied to every launch
+# 23+ languages supported
+RESPONSE_LANGUAGE=hebrew
+# rtl or ltr
+TEXT_DIRECTION=rtl
+# on (default) or off
+KIVUN_BIDI_WRAPPER=on
+# show the picker dialog from the desktop shortcut
+FOLDER_PICKER=true
+# default Claude flags
+CLAUDE_FLAGS=
 ```
 
 ### Default Claude flags
@@ -352,7 +363,7 @@ CLAUDE_FLAGS=                    # default Claude flags applied to every launch
 CLAUDE_FLAGS=--model opus --continue
 ```
 
-The full reference of supported flags (sourced from `claude --help`, ~25 options) lives at the bottom of `config.txt` itself for easy lookup. Common ones:
+The full reference of supported flags (sourced from `claude --help`, ~25 options) lives at the top of the Windows `config.txt` itself for easy lookup; on Linux, run `claude --help`. Common ones:
 
 | Flag | What it does |
 |---|---|
@@ -363,7 +374,7 @@ The full reference of supported flags (sourced from `claude --help`, ~25 options
 | `--dangerously-skip-permissions` | skip the per-tool permission prompts (use with care) |
 | `--append-system-prompt "..."` | add custom instructions to the system prompt |
 
-You can also edit `CLAUDE_FLAGS` from inside the folder picker dialog - click **Edit Default Flags** to open `config.txt` in Notepad, edit, save, then launch.
+Put a value that has spaces in it in double quotes: `CLAUDE_FLAGS=--append-system-prompt "keep answers short"`. On Windows, the folder picker writes this line again at every launch, so set flags for the picker with its **Quick options** or in its **Custom** box; a change made in `config.txt` works for right-click launches, until the next launch from the picker. On Linux, set the flags in `config.txt`.
 
 See `docs/CHANGELOG.md` for the full list of supported languages and config keys.
 
@@ -390,13 +401,14 @@ Fork the repo, make your changes, and open a PR.
 
 ## 🤝 Related projects in the RTL-for-AI-tools community
 
-Six independent developers each built userland RTL fixes for the AI-tooling stack. The fact that all of us had to ship our own fix is itself a comment on how overdue the upstream BiDi work is:
+Seven independent developers each built userland RTL fixes for the AI-tooling stack. The fact that all of us had to ship our own fix is itself a comment on how overdue the upstream BiDi work is:
 
 - **[Adaptive-RTL-Extension](https://github.com/Lidor-Mashiach/Adaptive-RTL-Extension)** by Lidor Mashiach - generic browser extension with click-to-select RTL for any website, including LLM chat UIs (Claude.ai, ChatGPT, Gemini, etc.).
 - **[Claude.ai RTL Support (Chrome extension)](https://chromewebstore.google.com/detail/claude-ai-rtl-support/lkopcjdmfmffphbomfhecalbojiaeape)** - Chrome extension purpose-built for Claude.ai specifically. Lighter than the generic adaptive one if you only need RTL on Claude's web UI.
 - **[rtl-for-vs-code-agents](https://github.com/GuyRonnen/rtl-for-vs-code-agents)** by Guy Ronnen - VS Code extension covering Claude Code, Cursor, Antigravity, and Gemini Code Assist in the VS Code webview layer.
 - **[Claude Code RTL Support](https://open-vsx.org/extension/yechielby/claude-code-rtl)** by Yechiel Bar-Yehuda - VS Code / Cursor / Antigravity extension purpose-built for the official Claude Code IDE plugin. **6,700+ installs** <sub><sup>(4.6K+ Open VSX / 2.1K+ [VS Marketplace](https://marketplace.visualstudio.com/items?itemName=yechielby.claude-code-rtl))</sup></sub>. Complementary to Guy Ronnen's broader webview fix above - **pick this one if you specifically live inside the Claude Code IDE panel.**
 - **[Claude-for-word-RTL-fix](https://github.com/asaf-aizone/Claude-for-word-RTL-fix)** by Asaf Aizone - Hebrew/Arabic RTL fix for the Claude for Word (Desktop) add-in.
+- **[I made my terminal speak Hebrew](https://gal.tidhar.org.il/blog/hebrew-terminal/)** by Gal Tidhar - macOS guide and install script: WezTerm with `bidi_enabled = true` and the Miriam Mono CLM font, so Claude Code's Hebrew replies render right to left in a Mac terminal. This is the Mac route, since Kivun has no macOS build (see [`mac/README.md`](mac/README.md)).
 - **[kivun-terminal-wsl](https://github.com/noambrand/kivun-terminal-wsl)** (this repo) - terminal-layer fix: a `kivun-claude-bidi` Node wrapper for Claude Code's TUI output, plus a one-click installer for WSL2+Konsole on Windows or Konsole on Linux. (macOS deprecated as of v1.2.4 - see [`mac/README.md`](mac/README.md).)
 
 The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Microsoft Word, terminal) are largely disjoint - pick the one that matches where you're hitting the BiDi problem.
@@ -407,7 +419,7 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 
 ### כיוון טרמינל או Launchpad?
 
-**לרוב האנשים מומלץ [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI)**, של אותו מפתח. הוא רץ ב-Windows וב-macOS בלי WSL ובלי הרשאות מנהל, מתקין את Claude Code, Codex, GitHub Copilot או Antigravity, וב-Windows מציג את התשובות של Claude בעברית, בערבית ובפרסית מימין לשמאל.
+**לרוב האנשים מומלץ [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI#%D7%A2%D7%91%D7%A8%D7%99%D7%AA)**, של אותו מפתח. הוא רץ ב-Windows וב-macOS בלי WSL ובלי הרשאות מנהל, מתקין את Claude Code, Codex, GitHub Copilot או Antigravity, וב-Windows מציג את התשובות של Claude בעברית, בערבית ובפרסית מימין לשמאל.
 
 בחרו בכיוון טרמינל רק כשאחד מאלה הכרחי:
 
@@ -425,18 +437,18 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 | **התשובות של Claude בעברית, בערבית ובפרסית, מימין לשמאל** | ✅ ב-Windows, עם Claude Code, ובנוסף תצוגה מקדימה מעל תיבת הקלט בזמן ההקלדה | ✅ |
 | **מימין לשמאל גם בפלט הכלים, בחלונות השאלות ובתיבת הקלט** | ❌ | ✅ |
 | **העתקת טקסט מימין לשמאל** | `/copy` מעתיק את התשובה האחרונה של Claude כטקסט נקי | העתקה בעכבר שומרת על הסדר הנכון |
-| **שורת סטטוס חיה** | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור והיום והשעה המדויקים של כל איפוס, התוכנית שלכם וגרסת Claude Code | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור לכל איפוס |
-| **התראות קוליות** | 4 התראות, רגילות או מצחיקות, ב-11 קולות | 4 התראות, רגילות או מצחיקות, בקול אחד |
+| **שורת סטטוס חיה** | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור והיום והשעה המדויקים של כל איפוס, התוכנית שלכם וגרסת Claude Code | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור והיום והשעה המדויקים של כל איפוס, התוכנית שלכם וגרסת Claude Code |
+| **התראות קוליות** | 5 התראות, רגילות או מצחיקות, ב-11 קולות | 4 התראות, רגילות או מצחיקות, בקול אחד |
 | **בחירת תיקייה, פרופילים בעלי שם, צבע הטרמינל, "Open with" בקליק ימני** | ✅ | ✅ |
-| **המשך אוטומטי אחרי שמגבלת 5 השעות מתאפסת** (לבחירתכם) | ✅ | ✅ |
+| **העבודה ממשיכה לבד אחרי שמגבלת השימוש מתאפסת** | ✅ Claude Code עושה זאת | ✅ Claude Code עושה זאת |
 
-**[להורדת Launchpad CLI ←](https://github.com/noambrand/Launchpad-CLI)**
+**[להורדת Launchpad CLI ←](https://github.com/noambrand/Launchpad-CLI#%D7%A2%D7%91%D7%A8%D7%99%D7%AA)**
 
 ### 🎯 מה זה?
 
 כיוון טרמינל היא חבילת התקנה ושיגור עבור Claude Code עם תמיכה מלאה ב-RTL. רץ על Windows (דרך WSL2 + Konsole) ו-Linux. הוא פותר את בעיית הצגת עברית/ערבית/פרסית/אורדו ועוד 7 שפות RTL ב-CLI של Claude Code, שלא נתמכות כראוי כברירת מחדל בטרמינלים מודרניים.
 
-> ⚠️ <strong>תמיכת macOS הוסרה ב-v1.2.4.</strong> אין כיום אמולטור טרמינל ב-macOS שמציג עברית+אנגלית מעורבת בצורה תקינה (Apple Terminal חסר מנוע BiDi, iTerm2 3.6.x מהפך עברית, BiDi של WezTerm חצי-שבור). למשתמשי Mac שצריכים עברית - השתמשו ב-Windows או Linux. פרטים והוראות הסרה ב-<a href="mac/README.md"><code>mac/README.md</code></a>.
+> ⚠️ <strong>תמיכת macOS הוסרה ב-v1.2.4.</strong> בבדיקות שלנו ב-2026-05 אף אמולטור טרמינל ב-macOS לא הציג עברית+אנגלית מעורבת בצורה תקינה (Apple Terminal חסר מנוע BiDi, iTerm2 3.6.x מהפך עברית, BiDi של WezTerm חצי-שבור). המדריך של גל תדהר מתאר הגדרה שעובדת: <a href="https://gal.tidhar.org.il/blog/hebrew-terminal/">I made my terminal speak Hebrew</a> (WezTerm עם <code>bidi_enabled = true</code> והגופן Miriam Mono CLM). לא בדקנו אותו על Mac. למשתמשי Mac שצריכים עברית: המדריך הזה, או מחשב Windows או Linux. פרטים והוראות הסרה ב-<a href="mac/README.md"><code>mac/README.md</code></a>.
 
 כיוון מתקין את Claude Code, מקנפג את הטרמינל לפרופיל המתאים, ומעביר את הפלט של Claude דרך wrapper ייעודי (`kivun-claude-bidi`) שמטפל בבעיות הכיוון של עברית - כולל הבאג המעצבן שגרם לשורה הראשונה בכל תגובה להופיע מיושרת לשמאל.
 
@@ -454,8 +466,8 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 - ✅ פרופיל Konsole בצבעי Kivun (תכלת בהיר, נעים לעין)
 - ✅ סטטוסליין חי בתחתית המסך (מודל פעיל, אחוז קונטקסט, מגבלות שימוש)
 - ✅ קיצור דרך לשולחן העבודה + תפריט קליק ימני על תיקיות
-- ✅ Folder picker - דיאלוג אחד: עיון בעץ התיקיות או הקלדה/הדבקה של נתיב באותו חלון
-- 🆕 <strong>פרופילים בעלי שם לפי פרויקט</strong> (v1.4.0) - שמירת תיקייה + מודל + flags + פקודות slash + משתני סביבה לכל פרויקט. שורת הצ'יפים בראש החלון מאפשרת מעבר בין פרופילים בקליק אחד; הפרופיל הפעיל מודגש בכחול. משתני הסביבה לכל פרופיל (כמו <code>ANTHROPIC_API_KEY</code>) עוברים דרך <code>WSLENV</code> ל-WSL ומגיעים ל-Claude Code. ערכים מוסתרים בתצוגה כברירת מחדל - בטוח לצילום מסך.
+- ✅ Folder picker - דיאלוג אחד: עיון בעץ התיקיות או הקלדה/הדבקה של נתיב באותו חלון, וכפתורי **Quick options** לבחירות נפוצות (Respond in Hebrew, Plan first, Auto, Max effort ועוד)
+- 🆕 <strong>פרופילים בעלי שם לפי פרויקט</strong> (v1.4.0) - שמירת תיקייה + מודל + flags + פקודות slash + משתני סביבה לכל פרויקט. שורת הצ'יפים בראש החלון מאפשרת מעבר בין פרופילים בקליק אחד; הפרופיל הפעיל מודגש בכחול. הפעלה חד-פעמית בתיקייה אחרת לא משנה את התיקייה של הפרופיל. מחליפים אותה בכפתור <code>Save folder</code> שליד שדה הנתיב. משתני הסביבה לכל פרופיל (כמו <code>ANTHROPIC_API_KEY</code>) עוברים דרך <code>WSLENV</code> ל-WSL ומגיעים ל-Claude Code. ערכים מוסתרים בתצוגה כברירת מחדל - בטוח לצילום מסך.
 - ✅ Alt+Shift להחלפה בין עברית לאנגלית בתוך הטרמינל
 - ✅ נתמך על Windows ו-Linux (apt/dnf/pacman/zypper). תמיכת macOS הוסרה ב-v1.2.4 - ראו <a href="mac/README.md"><code>mac/README.md</code></a>
 
@@ -522,21 +534,21 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 
 סטטוסליין חי בשתי שורות בתחתית כל סשן Claude Code - אותו `statusline.mjs` מותקן בכל ההתקנות (Windows / Linux) ונרשם אוטומטית ב-`~/.claude/settings.json`:
 
-> **MyProject** | 🟢 Sonnet 4.6 | Context 🟩🟩🟩🟩🟩⬜⬜⬜⬜⬜ 51% | tokens: 284K | 24:13
+> **MyProject** | 🟡 Sonnet 4.6 | Context 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ 51% | main: 284K tokens | agents: 0 tokens | duration:24m
 >
-> Session 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ 77% resets in 4h15m &nbsp;|&nbsp; Weekly 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16% resets in 6d18h
+> Session 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ 77% resets in 4h15m (Sun Jan 4 18:30) &nbsp;|&nbsp; Weekly 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16% resets in 6d18h (Sun Jan 11 08:15) &nbsp;|&nbsp; Max &nbsp;|&nbsp; v2.1.334
 
 | שדה | מה זה מציג |
 |------|------------|
 | **מודל** | המודל הפעיל של Claude (צבעים: ירוק = Opus, צהוב = Sonnet/Haiku) |
 | **קונטקסט** | אחוז חלון הקונטקסט שנוצל (ירוק/צהוב/אדום) |
-| **טוקנים** | סכום קלט + פלט לכל הסשן, **כולל סוכני משנה** |
-| **Session / Weekly** | אחוז מגבלת השימוש עם ספירה לאיפוס |
+| **main / agents** | גודל השיחה הראשית נכון לתשובה האחרונה של Claude (המספר יורד אחרי `/compact`), והטוקנים של סוכני המשנה |
+| **Session / Weekly** | כמה ניצלתם ממגבלת השימוש, ספירה לאחור, והיום והשעה המדויקים של האיפוס. בתוכנית Ultra כתוב ליד Session `unlimited` |
+| **תוכנית וגרסה** | תוכנית ה-Claude שלכם וגרסת Claude Code |
 
-> **מתי המספרים מתעדכנים?** הפסים התחתונים (**Session / Weekly**) מגיעים ממגבלות
-> השימוש שבכותרות התשובה של Claude, ולכן הם מתעדכנים **רק כש-Claude מסיים תשובה**,
-> לא לפי טיימר. כלומר הערך מדויק נכון לתשובה האחרונה, והוא לא יזוז בזמן שאתם מקלידים
-> או קוראים. **טוקנים** סופר את כל הסשן (כולל סוכני משנה) וגדל תוך כדי העבודה.
+> **מתי המספרים מתעדכנים?** האחוזים של **Session / Weekly** ומספרי הטוקנים מתעדכנים
+> כש-Claude מסיים תשובה. הספירה לאחור ומשך הסשן מתקדמים כל דקה, גם בזמן שאתם מקלידים
+> או קוראים. לפני התשובה הראשונה כתוב במקום המגבלות `--`.
 
 ### 🔔 התראות קוליות
 
@@ -547,13 +559,13 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 |-------|-----------|-------|
 | **done** | Claude באמת סיים, אין יותר מה לעשות | לפי דרישה (Claude מפעיל אותו) |
 | **permission** | בקשת *הרשאה אמיתית להפעלת כלי* (עריכת קובץ, הרצת פקודה) | `PermissionRequest`, רק הרשאות כלי אמיתיות. תיבות שאלה ואישור תוכנית מנגנים *waiting* במקום |
-| **waiting** | Claude ממתין לכם (כ-60 שניות ללא פעילות), או שמופיעה שאלה / אישור תוכנית | `Notification` (idle) ובקשות שסווגו מחדש |
+| **waiting** | Claude שאל אתכם משהו בתשובה האחרונה ועוד לא עניתם (כ-60 שניות), או שמופיעה שאלה / אישור תוכנית | `Notification` (idle) ובקשות שסווגו מחדש |
 | **save** | התערבות ידנית - לעשות משהו בידיים | לפי דרישה |
 
 **מצב רגיל או מצחיק** - לכל התראה יש הקלטה רגילה והקלטת בדיחה (למשל done: *"Done."* מול
 *"Done. I'll pretend that took effort."*). מחליפים עם **Regular Sounds ON** / **Funny Sounds ON**
 או `node ~/.claude/sounds/voice.js mode regular|funny`. אפשר גם **תזכורת חוזרת** (כבויה כברירת
-מחדל) שמשמיעה שוב את קטע ה-waiting כל כמה דקות אחרי שהפסקתם להגיב, עד שתגיבו.
+מחדל) שמשמיעה שוב את קטע ה-waiting כל כמה דקות אחרי ש-Claude שאל אתכם משהו, עד שתגיבו.
 
 **Node.js** בלבד עם קטעי `.wav` מצורפים - בלי Python, בלי PowerShell. אפשר להדליק ולכבות
 בכל רגע עם `node ~/.claude/sounds/voice.js on|off|mode <m>|repeat on|off|status`, או עם קובצי
@@ -561,12 +573,12 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 
 **שיהיה שלכם, כתבו בדיחות משלכם, בכל שפה.** כל קטע הוא קובץ `.wav` פשוט בתוך
 `~/.claude/sounds/regular/` ו-`funny/`. הקליטו שורות משלכם, או קטעים בעברית, בערבית או בכל
-שפה, והכניסו אותם בשמות `done.wav`, `permission.wav`, `waiting.wav` או `save.wav`. הסבר מלא
-ב-`sounds/README.md`.
+שפה, והכניסו אותם בשמות `done.wav`, `permission.wav`, `waiting.wav` או `save.wav`. Kivun לא מחליף
+קטע שכבר נמצא בתיקייה, כך שההקלטות שלכם נשמרות. הסבר מלא ב-`sounds/README.md`.
 
-> **הערה ל-WSL/לינוקס:** Kivun מריץ את Claude Code בתוך WSL, ושם השמע הוא מאמץ-מיטבי
-> (`paplay`/`aplay` דרך WSLg) ונשאר שקט אם אין גשר שמע. ההוקים והפקדים מותקנים בכל מקרה,
-> והשמעה מלאה מ-WSL ל-Windows מתוכננת בהמשך. ב-macOS ובלינוקס שולחני הקטעים מתנגנים כרגיל.
+> **הערה ל-WSL/לינוקס:** Kivun מריץ את Claude Code בתוך WSL. ההתקנה מוסיפה ל-Ubuntu את `paplay`
+> (חבילת `pulseaudio-utils`), שמנגן את הקטעים, ו-WSLg מעביר את הצליל ל-Windows. ב-macOS ובלינוקס
+> שולחני הקטעים מתנגנים ישירות.
 
 #### כיבוי כל ההתראות הקוליות (מתג אחד, גלובלי)
 
@@ -577,13 +589,13 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 1. **מתוך הפיקר של המשגר:** פותחים את המשגר של Kivun, פותחים **Advanced options →
    🔊 Sound alerts**, ומעבירים את **Sounds** ל-**Off**. ההגדרה נשמרת ברגע הלחיצה, אפשר
    פשוט לסגור את החלון, אין צורך להתחיל סשן.
-2. **לחיצה כפולה על `Sound OFF.cmd`** בתיקיית `sounds` שבתוך בית ה-WSL (`~/.claude/sounds`).
+2. **לחיצה כפולה על `Sound OFF.cmd`** בתיקייה `%LOCALAPPDATA%\Kivun-WSL\sounds` (מדביקים את הנתיב
+   בשורת הכתובת של סייר הקבצים). הקובץ מכבה את ההתראות בתוך Ubuntu, כי הן פועלות שם.
 
 **מתי זה נכנס לתוקף?** מיד, בכל חלון שכבר פתוח, בלי להפעיל מחדש. ההגדרה נקראת מחדש לפני כל
 צליל, כך שההתראה הבאה כבר תכבד אותה. הכיבוי גם **שורד עדכונים והתקנות מחדש**, כך שברגע
 שכיביתם הוא נשאר כבוי עד שתחזירו ל-**On** באותה דרך. שום דבר לא נמחק ולא מוסר, זהו מתג הפיך.
-כיוון ש-Kivun רץ בתוך WSL, הפיקר כותב את ההגדרה דרך `wsl -d Ubuntu`, כך שהיא חלה על כל סשן
-של Claude ב-WSL.
+הפיקר כותב את ההגדרה בתוך ה-Ubuntu שבו Kivun רץ, כך שהיא חלה על כל סשן של Claude שם.
 
 ### 🎨 ערכת נושא לטרמינל
 
@@ -649,15 +661,22 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 | פלטפורמה | נתיב |
 |---|---|
 | Windows | `%LOCALAPPDATA%\Kivun-WSL\config.txt` |
-| Linux | `~/.config/Kivun-Terminal/config.txt` |
+| Linux | `~/.config/kivun-terminal/config.txt` |
 
 ```ini
-RESPONSE_LANGUAGE=hebrew         # 23+ שפות נתמכות
-TEXT_DIRECTION=rtl               # rtl או ltr
-KIVUN_BIDI_WRAPPER=on            # on (ברירת מחדל) או off
-AUTO_INSTALL_CLAUDE=yes          # yes (ברירת מחדל) / ask / no
-CLAUDE_FLAGS=                    # למשל --continue
+# 23+ שפות נתמכות
+RESPONSE_LANGUAGE=hebrew
+# rtl או ltr
+TEXT_DIRECTION=rtl
+# on (ברירת מחדל) או off
+KIVUN_BIDI_WRAPPER=on
+# yes (ברירת מחדל) / ask / no
+AUTO_INSTALL_CLAUDE=yes
+# דגלים ל-Claude בכל הפעלה, למשל --continue
+CLAUDE_FLAGS=
 ```
+
+ערך שיש בו רווחים כותבים בתוך מירכאות כפולות: `CLAUDE_FLAGS=--append-system-prompt "keep answers short"`. ב-Windows, חלון בחירת התיקייה כותב את השורה הזאת מחדש בכל הפעלה, ולכן מי שמפעיל דרכו בוחר את הדגלים ב-**Quick options** או בתיבת **Custom**. שינוי ב-`config.txt` פועל כשפותחים תיקייה בקליק ימני, עד להפעלה הבאה מהחלון. ב-Linux קובעים את הדגלים ב-`config.txt`.
 
 ראו [`docs/CHANGELOG.md`](docs/CHANGELOG.md) לרשימה המלאה של השפות הנתמכות וכל מפתחות ה-config.
 
@@ -687,7 +706,7 @@ CLAUDE_FLAGS=                    # למשל --continue
 
 ### 🤝 פרויקטים קשורים בקהילת RTL-for-AI-tools
 
-שישה מפתחים עצמאיים בנו פתרונות RTL לסביבות השונות של ה-AI tooling. העובדה שכולנו נאלצנו לכתוב פתרון userland נפרד מעידה לבדה על כמה זמן זה כבר נדחה ב-upstream:
+שבעה מפתחים עצמאיים בנו פתרונות RTL לסביבות השונות של ה-AI tooling. העובדה שכולנו נאלצנו לכתוב פתרון userland נפרד מעידה לבדה על כמה זמן זה כבר נדחה ב-upstream:
 
 <ul dir="rtl" align="right">
 <li><strong><a href="https://github.com/Lidor-Mashiach/Adaptive-RTL-Extension">Adaptive-RTL-Extension</a></strong> מאת לידור משיח - הרחבת דפדפן גנרית עם click-to-select ל-RTL בכל אתר, כולל ממשקי צ'אט של מודלי שפה.</li>
@@ -695,6 +714,7 @@ CLAUDE_FLAGS=                    # למשל --continue
 <li><strong><a href="https://github.com/GuyRonnen/rtl-for-vs-code-agents">rtl-for-vs-code-agents</a></strong> מאת גיא רונן - הרחבה ל-VS Code עבור Claude Code, Cursor, Antigravity ו-Gemini Code Assist בשכבת ה-webview.</li>
 <li><strong><a href="https://open-vsx.org/extension/yechielby/claude-code-rtl">Claude Code RTL Support</a></strong> מאת יחיאל בר-יהודה - תוסף ייעודי ל-VS Code, Cursor ו-Antigravity, המעניק תמיכה ב-RTL לתוסף Claude Code הרשמי. <strong>6,700+ התקנות (</strong><sub><a href="https://open-vsx.org/extension/yechielby/claude-code-rtl"><img src="https://img.shields.io/open-vsx/dt/yechielby/claude-code-rtl?label=&color=c160ef" alt="Open VSX Installs" title="Open VSX Installs"></a></sub> <sub><a href="https://marketplace.visualstudio.com/items?itemName=yechielby.claude-code-rtl"><img src="https://img.shields.io/badge/2.1k%2B-blue" alt="Visual Studio Marketplace Installs" title="Visual Studio Marketplace Installs"></a></sub>). משלימה את הפתרון של גיא רונן מלמעלה - <strong>בחרו את זו אם אתם עובדים בתוך פאנל Claude Code שב-IDE.</strong></li>
 <li><strong><a href="https://github.com/asaf-aizone/Claude-for-word-RTL-fix">Claude-for-word-RTL-fix</a></strong> מאת אסף אייזון - תיקון RTL לעברית/ערבית עבור תוסף Claude ל-Microsoft Word (Desktop).</li>
+<li><strong><a href="https://gal.tidhar.org.il/blog/hebrew-terminal/">I made my terminal speak Hebrew</a></strong> מאת גל תדהר - מדריך וסקריפט התקנה ל-macOS: WezTerm עם <code>bidi_enabled = true</code> והגופן Miriam Mono CLM, כך שהתשובות של Claude Code בעברית מוצגות מימין לשמאל בטרמינל של Mac. זו הדרך ל-Mac, כי לכיוון אין גרסת macOS (ראו <a href="mac/README.md"><code>mac/README.md</code></a>).</li>
 <li><strong><a href="https://github.com/noambrand/kivun-terminal-wsl">kivun-terminal-wsl</a></strong> (הפרויקט הזה) - תיקון בשכבת הטרמינל.</li>
 </ul>
 

@@ -4,7 +4,7 @@
 # Supports: Ubuntu/Debian (apt), Fedora/RHEL (dnf), Arch/Manjaro (pacman),
 #           openSUSE (zypper).
 #
-# Installs: konsole, nodejs, git, Claude Code, emoji fonts, BiDi deps.
+# Installs: konsole, nodejs, git, Claude Code, emoji fonts, audio player, BiDi deps.
 # Deploys : Konsole profile, statusline, config, desktop entry, launcher,
 #           Nautilus + Dolphin right-click integration.
 
@@ -170,6 +170,20 @@ case "$PKG_MGR" in
     zypper) install_pkgs culmus-fonts gnu-free-fonts || true ;;
 esac
 
+# --- Audio player for the voice alerts ---
+# payload/sounds/play.js plays each clip with paplay, or aplay when paplay is
+# missing. With neither installed the alerts are switched on but silent.
+# Best-effort: a missing player never stops the install.
+log "Checking audio player for the voice alerts..."
+if command -v paplay >/dev/null 2>&1 || command -v aplay >/dev/null 2>&1; then
+    log "  audio player already installed — skipping"
+else
+    case "$PKG_MGR" in
+        apt|dnf|zypper) install_pkgs pulseaudio-utils || true ;;
+        pacman)         install_pkgs libpulse || true ;;
+    esac
+fi
+
 # --- Claude Code (via official installer) ---
 # Download to a file *first*, then execute. A `curl | bash` pipeline
 # starts executing bytes as they arrive, so a mid-download network drop
@@ -311,19 +325,17 @@ else
     log "WARNING: kivun-claude-bidi source not found at $SCRIPT_DIR/../kivun-claude-bidi — wrapper will not be available"
 fi
 
-# Linux-only settings file that the launcher passes via --settings
+# Linux-only settings file that the launcher passes via --settings. Only the
+# status line, like payload/kivun-launch.sh: --settings overrides the user's own
+# settings, and output or verbosity keys here cost the status line its second row.
 cat > "$KT_SHARE/settings.json" <<EOF
 {
   "statusLine": {
     "type": "command",
-    "command": "node \"$KT_SHARE/statusline.mjs\""
-  },
-  "outputStyle": "minimal",
-  "transcriptVerbosity": "minimal",
-  "showToolCalls": false,
-  "showCommandOutput": false,
-  "showCommand": false,
-  "showCode": false
+    "command": "node \"$KT_SHARE/statusline.mjs\"",
+    "lines": 2,
+    "refreshInterval": 60
+  }
 }
 EOF
 log "Wrote $KT_SHARE/settings.json"
@@ -495,6 +507,7 @@ RemoteTabTitleFormat=Kivun Terminal
 [Scrolling]
 HistorySize=10000
 ScrollBarPosition=1
+HighlightScrolledLines=false
 
 [Terminal Features]
 BlinkingCursorEnabled=true
@@ -540,13 +553,13 @@ Color=19,161,14
 Color=15,128,11
 
 [Color3]
-Color=193,156,0
+Color=128,98,0
 
 [Color3Faint]
-Color=193,156,0
+Color=128,98,0
 
 [Color3Intense]
-Color=171,138,0
+Color=110,84,0
 
 [Color4]
 Color=0,0,160

@@ -1,6 +1,6 @@
 # Kivun Terminal — macOS support deprecated as of v1.2.4
 
-**Kivun Terminal no longer ships a macOS build.** v1.2.0 → v1.2.3 each tried a different Mac terminal (Apple Terminal → iTerm2 → WezTerm) and each failed at mixed Hebrew + English rendering. The category is broken: as of 2026-05, no native macOS terminal correctly renders bidirectional Hebrew+English text inside Claude Code.
+**Kivun Terminal no longer ships a macOS build.** v1.2.0 → v1.2.3 each tried a different Mac terminal (Apple Terminal → iTerm2 → WezTerm) and each failed at mixed Hebrew + English rendering. In our tests as of 2026-05, no native macOS terminal correctly rendered bidirectional Hebrew+English text inside Claude Code. Gal Tidhar's guide describes a working setup: [I made my terminal speak Hebrew](https://gal.tidhar.org.il/blog/hebrew-terminal/) (2026-06: WezTerm with `bidi_enabled = true` plus the Miriam Mono CLM font, whose Hebrew letters are as wide as its Latin ones). We have not tested it on a Mac.
 
 Verified failure points:
 
@@ -11,6 +11,8 @@ Verified failure points:
 - **"Ghostty RTL fork"** — does not exist as a maintained project. The GitHub mirror sometimes referenced is a stale copy with zero original commits. Upstream Ghostty has accepted RTL [in principle](https://github.com/ghostty-org/ghostty/discussions/9774) but has not shipped it.
 
 For Hebrew (or any RTL language) work with Claude Code today, use the **Linux** or **Windows** builds — both render correctly via Konsole. See the [root README](../README.md) for downloads.
+
+**The Mac route:** follow [Gal Tidhar's guide](https://gal.tidhar.org.il/blog/hebrew-terminal/). It sets up WezTerm and the Miriam Mono CLM font with an install script, for Claude Code in Hebrew on macOS. It is his project, not part of Kivun.
 
 We will re-evaluate macOS when an upstream terminal ships verified working BiDi for mixed scripts. Track that effort at the [Ghostty RTL discussions](https://github.com/ghostty-org/ghostty/discussions/9774).
 

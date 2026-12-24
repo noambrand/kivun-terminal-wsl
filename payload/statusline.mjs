@@ -45,7 +45,7 @@ function readEffort(d) {
 
 // ── Progress Bar Builder ──────────────
 function makeBar(pct, width = 10) {
-  const filled = Math.round((pct / 100) * width);
+  const filled = Math.min(width, Math.max(0, Math.round((pct / 100) * width)));   // 105% must not make repeat() throw
   const empty = width - filled;
   let color = C.g;
   if (pct >= 80) color = C.r;
@@ -69,6 +69,18 @@ function resetIn(epochSec) {
   return h > 0 ? `${h}h${String(m).padStart(2, '0')}m` : `${m}m`;
 }
 
+// ── Exact Reset Date ──────────────────
+// Local time, with fixed English names so no right-to-left text enters the bar: "4d4h (Tue Nov 10 01:30)".
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function resetLabel(epochSec) {
+  const rst = resetIn(epochSec);
+  if (!rst || rst === 'now') return rst;
+  const t = new Date(epochSec * 1000);
+  const hhmm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  return `${rst} (${DAYS[t.getDay()]} ${MONTHS[t.getMonth()]} ${t.getDate()} ${hhmm})`;
+}
+
 // ── Model ─────────────────────────────
 function fieldModel(d) {
   const name = d.model?.display_name || '?';
@@ -89,104 +101,113 @@ function fieldProject(d) {
   return `${C.c}${folder}${C.n}`;
 }
 
-// ── Cumulative session tokens, INCLUDING sub-agents ──
-// Claude Code's context_window.total_* counts only the MAIN agent's current
-// context window (and, since v2.1.132, isn't even cumulative), so sub-agent
-// (Task) usage never shows up there. To get a true session total we sum
-// input+output across the session transcript PLUS the sibling subagents/ tree
-// (Claude Code writes each sub-agent to <session>/subagents/**/*.jsonl).
-//
-// Done per render, so it must stay cheap: results are cached per file by
-// size+mtime in a tmp file, and append-only growth is parsed INCREMENTALLY
-// (only the bytes added since last render). Any failure falls back to the
-// context_window value, so the field can never break or block the statusline.
-function collectJsonl(dir, out) {
-  let entries;
-  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-  for (const e of entries) {
-    const p = dir + '/' + e.name;
-    if (e.isDirectory()) collectJsonl(p, out);
-    else if (e.name.endsWith('.jsonl')) out.push(p);
-  }
+// ── Token Counts: main conversation and helper agents ──
+// Under 1,000 as is, then whole thousands (284K), from 1,000,000 with one decimal (1.2M).
+function fmtTokens(n) {
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+  if (n >= 1_000) return Math.round(n / 1_000) + 'K';
+  return String(n);
 }
 
-function sessionTokensInOut(d) {
-  const transcript = d.transcript_path;
-  if (!transcript) return null;
-  const files = [transcript];
-  collectJsonl(transcript.replace(/\.jsonl$/, '') + '/subagents', files);
-
-  const key = encodeURIComponent(transcript).replace(/[^a-z0-9]/gi, '_').slice(-60);
-  const cachePath = path.join(os.tmpdir(), 'kivun-sl-tokens-' + key + '.json');
-  let cache = {};
-  try { cache = JSON.parse(fs.readFileSync(cachePath, 'utf8')); } catch {}
-
-  let totalIn = 0, totalOut = 0, dirty = false;
-  for (const f of files) {
-    let st;
-    try { st = fs.statSync(f); } catch { continue; }
-    const ent = cache[f];
-    // Unchanged since last render → reuse the cached per-file totals.
-    if (ent && ent.size === st.size && ent.mtimeMs === st.mtimeMs) {
-      totalIn += ent.inTok; totalOut += ent.outTok;
-      continue;
-    }
-    // Resume from the last byte offset when the file only grew (append-only);
-    // otherwise (new/shrunk/rotated) reparse from the start.
-    let offset = 0, inTok = 0, outTok = 0;
-    if (ent && st.size >= ent.size && st.size >= ent.offset) {
-      offset = ent.offset; inTok = ent.inTok; outTok = ent.outTok;
-    }
-    try {
-      const len = st.size - offset;
-      let consumedBytes = 0;
-      if (len > 0) {
-        const fd = fs.openSync(f, 'r');
-        const buf = Buffer.allocUnsafe(len);
-        fs.readSync(fd, buf, 0, len, offset);
-        fs.closeSync(fd);
-        const text = buf.toString('utf8');
-        const lastNl = text.lastIndexOf('\n');
-        if (lastNl >= 0) {
-          const whole = text.slice(0, lastNl);          // only complete lines
-          for (const ln of whole.split('\n')) {
-            if (!ln) continue;
-            try {
-              const u = JSON.parse(ln).message?.usage;
-              if (u) { inTok += u.input_tokens || 0; outTok += u.output_tokens || 0; }
-            } catch {}
-          }
-          consumedBytes = Buffer.byteLength(whole, 'utf8') + 1; // + the '\n'
-        }
-      }
-      cache[f] = { size: st.size, mtimeMs: st.mtimeMs, offset: offset + consumedBytes, inTok, outTok };
-      dirty = true;
-      totalIn += inTok; totalOut += outTok;
-    } catch { /* unreadable file — skip, keep going */ }
-  }
-
-  if (dirty) {
-    try {
-      const tmp = cachePath + '.' + process.pid;
-      fs.writeFileSync(tmp, JSON.stringify(cache));
-      fs.renameSync(tmp, cachePath);
-    } catch {}
-  }
-  return totalIn + totalOut;
-}
-
-// ── Total Tokens (cumulative session, incl. sub-agents) ──
+// The main conversation's size at Claude's last reply, as Claude Code sends it: input (with cache reads
+// and writes) plus that reply's output. Not a running sum: it drops after /compact. Hidden at 0.
 function fieldTokens(d) {
-  let total = sessionTokensInOut(d);
-  if (total == null) {
-    // Fallback: no transcript_path (older Claude Code / tests) → main window.
-    total = (d.context_window?.total_input_tokens || 0) + (d.context_window?.total_output_tokens || 0);
+  const total = (d.context_window?.total_input_tokens || 0) + (d.context_window?.total_output_tokens || 0);
+  if (!total) return '';
+  return `${C.y}main: ${fmtTokens(total)} tokens${C.n}`;
+}
+
+// One helper agent: its last reply's input + cache writes + cache reads + output, for a helper that finishes
+// the number Claude Code prints then; withOutput false leaves the output out (a workflow's helper, see
+// workflowTokens). The file is read from its end: 64 KB, and more of it only when the last reply lies further
+// back. Lines Claude Code writes without calling the model (<synthetic>) are skipped.
+// 0 when there is no reply yet or the file can't be read.
+const TAIL_BYTES = 64 * 1024;
+function lastCallTokens(file, withOutput = true) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    for (let len = Math.min(size, TAIL_BYTES); ; len = Math.min(size, len * 8)) {
+      const buf = Buffer.alloc(len);
+      fs.readSync(fd, buf, 0, len, size - len);
+      const lines = buf.toString('utf8').split('\n');
+      if (len < size) lines.shift();                 // the first line may be cut
+      for (let i = lines.length - 1; i >= 0; i--) {
+        if (!lines[i].includes('"usage"')) continue;
+        let o;
+        try { o = JSON.parse(lines[i]); } catch { continue; }
+        const u = o?.type === 'assistant' ? o.message?.usage : null;
+        if (!u || o.message.model === '<synthetic>') continue;
+        return (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) +
+          (u.cache_read_input_tokens || 0) + (withOutput ? u.output_tokens || 0 : 0);
+      }
+      if (len >= size) return 0;
+    }
+  } catch {
+    return 0;
+  } finally {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch {}
   }
-  let label;
-  if (total >= 1_000_000) label = (total / 1_000_000).toFixed(1) + 'M';
-  else if (total >= 1_000) label = Math.round(total / 1_000) + 'K';
-  else label = String(total);
-  return `${C.y}total tokens:${label}${C.n}`;
+}
+
+// The helper files (agent-<id>.jsonl) directly in dir, added up. 0 when there is none.
+function helperTokens(dir, withOutput) {
+  let sum = 0;
+  try {
+    for (const f of fs.readdirSync(dir)) {
+      if (/^agent-.*\.jsonl$/i.test(f)) sum += lastCallTokens(path.join(dir, f), withOutput);
+    }
+  } catch {}
+  return sum;
+}
+
+// The total Claude Code saved for a workflow run when it ended (workflows/<run>.json, "totalTokens"), the number
+// it shows for that run. undefined when the file is missing, damaged or holds no whole number of 0 or more.
+function savedRunTokens(file) {
+  try {
+    const t = JSON.parse(fs.readFileSync(file, 'utf8'))?.totalTokens;
+    return Number.isSafeInteger(t) && t >= 0 ? t : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Every workflow run of this session. Claude Code keeps a run's helpers in subagents/workflows/<run>/ and,
+// once the run ends, saves its total in workflows/<run>.json. A run counts that saved total; a run still
+// working (no saved total yet) counts its helpers' last replies without their output, the way Claude Code
+// counts a workflow's helpers.
+function workflowTokens(base) {
+  const savedDir = path.join(base, 'workflows'), runsDir = path.join(base, 'subagents', 'workflows');
+  const runs = new Set();
+  try {
+    for (const e of fs.readdirSync(savedDir, { withFileTypes: true })) {
+      if (!e.isDirectory() && /\.json$/i.test(e.name)) runs.add(e.name.slice(0, -'.json'.length));
+    }
+  } catch {}
+  try {
+    for (const e of fs.readdirSync(runsDir, { withFileTypes: true })) if (e.isDirectory()) runs.add(e.name);
+  } catch {}
+  let sum = 0;
+  for (const run of runs) {
+    sum += savedRunTokens(path.join(savedDir, run + '.json')) ?? helperTokens(path.join(runsDir, run), false);
+  }
+  return sum;
+}
+
+// Every helper agent of this session. Claude Code keeps each one's transcript as agent-<id>.jsonl in
+// <transcript_path without .jsonl>/subagents (its sub-agents page), and a workflow's helpers one folder deeper.
+// 0 when there is none.
+function agentTokens(base) {
+  return helperTokens(path.join(base, 'subagents'), true) + workflowTokens(base);
+}
+
+// Shown from the start of every session, "agents: 0 tokens" until a helper runs. Hidden only when Claude Code
+// sends no session transcript path, since then the helpers can't be found.
+function fieldAgentTokens(d) {
+  const t = d.transcript_path;
+  if (typeof t !== 'string' || !/\.jsonl$/i.test(t)) return '';
+  return `${C.y}agents: ${fmtTokens(agentTokens(t.slice(0, -'.jsonl'.length)))} tokens${C.n}`;
 }
 
 // ── Duration ──────────────────────────
@@ -230,11 +251,7 @@ function fieldCache(d) {
   if (!cu) return '';
   const cache = (cu.cache_read_input_tokens || 0) + (cu.cache_creation_input_tokens || 0);
   if (cache <= 0) return '';
-  let label;
-  if (cache >= 1_000_000) label = (cache / 1_000_000).toFixed(1) + 'M';
-  else if (cache >= 1_000) label = Math.round(cache / 1_000) + 'K';
-  else label = String(cache);
-  return `${C.b}cache:${label}${C.n}`;
+  return `${C.b}cache:${fmtTokens(cache)}${C.n}`;
 }
 
 // ── Tokens / Minute (opt-in: KIVUN_SL_TPM=1) ──
@@ -250,16 +267,24 @@ function fieldTpm(d) {
 
 // ── 5-Hour Usage ──────────────────────
 // [v1.7.0] Also persists the five_hour {pct,resets_at} to a shared state file
-// so the auto-continue watcher knows the exact reset epoch. Statusline only
-// refreshes at turn end — which is precisely when a rate-limit block registers.
-// The write is atomic (tmp+rename) and errors are swallowed so the statusline
-// can never break or block on it.
+// so the auto-continue watcher knows the exact reset epoch. Statusline refreshes
+// at turn end — which is precisely when a rate-limit block registers — and every
+// 60 s after that (refreshInterval), with the figures of the tab's last reply.
+// All tabs share the file, so an idle tab whose reset time has passed must not
+// replace one that is still ahead. The write is atomic (tmp+rename) and errors
+// are swallowed so the statusline can never break or block on it.
 function writeRateLimitState(pct, resetsAt) {
   try {
     const base = process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state');
     const dir = path.join(base, 'kivun-terminal');
     fs.mkdirSync(dir, { recursive: true });
     const target = path.join(dir, 'rate-limit.json');
+    const ahead = sec => typeof sec === 'number' && sec * 1000 > Date.now();
+    if (!ahead(resetsAt)) {
+      let stored;
+      try { stored = JSON.parse(fs.readFileSync(target, 'utf8')).five_hour.resets_at; } catch {}
+      if (ahead(stored)) return;
+    }
     const payload = JSON.stringify({ five_hour: { pct, resets_at: resetsAt }, ts: Date.now() });
     const tmp = target + '.' + process.pid;
     fs.writeFileSync(tmp, payload);
@@ -267,22 +292,70 @@ function writeRateLimitState(pct, resetsAt) {
   } catch {}
 }
 
+// When the weekly reset comes before the session's own reset, the Session bar shows the weekly
+// reset time. Display only: writeRateLimitState() still gives auto-continue the session's own time.
+function sessionResetAt(d) {
+  const s = d.rate_limits?.five_hour?.resets_at;
+  const w = d.rate_limits?.seven_day?.resets_at;
+  return (typeof s === 'number' && typeof w === 'number' && w > 0 && w < s) ? w : s;
+}
+
+// Claude Code sends no figures before the first reply of a session: "--" until then. Verified Ultra accounts
+// have no 5-hour limit, so for them that figure never comes and the Session part says so.
 function fieldUsage5h(d) {
   const rl = d.rate_limits?.five_hour;
-  if (!rl) return `Session ${C.d}-- undefined --${C.n}`;
+  if (!rl) return `Session ${planLabel(readAccount()) === 'Ultra' ? C.g + 'unlimited' : C.d + '--'}${C.n}`;
   const pct = Math.round(rl.used_percentage || 0);
   writeRateLimitState(pct, rl.resets_at);
-  const rst = resetIn(rl.resets_at);
+  const rst = resetLabel(sessionResetAt(d));
   return `Session ${makeBar(pct)} ${pct}%${rst ? C.d + ' resets in ' + rst + C.n : ''}`;
 }
 
 // ── 7-Day Usage ───────────────────────
 function fieldUsage7d(d) {
   const rl = d.rate_limits?.seven_day;
-  if (!rl) return `Weekly ${C.d}-- undefined --${C.n}`;
+  if (!rl) return `Weekly ${C.d}--${C.n}`;
   const pct = Math.round(rl.used_percentage || 0);
-  const rst = resetIn(rl.resets_at);
+  const rst = resetLabel(rl.resets_at);
   return `Weekly ${makeBar(pct)} ${pct}%${rst ? C.d + ' resets in ' + rst + C.n : ''}`;
+}
+
+// ── Plan and Claude Code version (end of line 2) ──
+// Last on the line, so a narrow window cuts these and not the limits.
+// Claude Code keeps the signed-in account in .claude.json (in CLAUDE_CONFIG_DIR when set, else the home
+// folder). Undocumented: when the fields are missing the plan is left out. Read once per render.
+let accountCache;
+function readAccount() {
+  if (accountCache !== undefined) return accountCache;
+  accountCache = null;
+  for (const dir of [process.env.CLAUDE_CONFIG_DIR, os.homedir()].filter(Boolean)) {
+    try {
+      const acct = JSON.parse(fs.readFileSync(path.join(dir, '.claude.json'), 'utf8')).oauthAccount;
+      if (acct && typeof acct === 'object') { accountCache = acct; break; }
+    } catch {}
+  }
+  return accountCache;
+}
+
+// "Pro", "Max", "Ultra", "Team" from organizationType and organizationRateLimitTier. Anthropic renamed Max 20x
+// to Ultra and Max 5x to Max; Claude Code still stores the old tier ids.
+function planLabel(acct) {
+  const type = String(acct?.organizationType || '').replace(/^claude_/, '');
+  if (!type) return '';
+  const tierId = String(acct.organizationRateLimitTier || '');
+  if (type === 'max') return /_20x$/.test(tierId) ? 'Ultra' : 'Max';
+  const name = type.charAt(0).toUpperCase() + type.slice(1);
+  const tier = /_(\d+x)$/.exec(tierId);
+  return tier ? `${name} ${tier[1]}` : name;
+}
+
+function fieldPlan() {
+  const plan = planLabel(readAccount());
+  return plan ? `${C.d}${plan}${C.n}` : '';
+}
+
+function fieldVersion(d) {
+  return d.version ? `${C.d}v${d.version}${C.n}` : '';
 }
 
 // ── Line 1: session info ──────────────
@@ -292,6 +365,7 @@ const LINE1 = [
   fieldEffort,
   fieldContextUsed,
   fieldTokens,
+  fieldAgentTokens,
   fieldCache,
   fieldTpm,
   fieldCost,
@@ -299,10 +373,12 @@ const LINE1 = [
   fieldFullPath
 ];
 
-// ── Line 2: usage bars ───────────────
+// ── Line 2: usage bars, plan, version ──
 const LINE2 = [
   fieldUsage5h,
-  fieldUsage7d
+  fieldUsage7d,
+  fieldPlan,
+  fieldVersion
 ];
 
 // ── Input / Output ────────────────────

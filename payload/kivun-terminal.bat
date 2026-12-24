@@ -117,6 +117,13 @@ REM Kept only so kivun-launch.sh's 4th positional arg stays "false".
 set USE_VCXSRV=false
 set TEXT_DIRECTION=rtl
 set FOLDER_PICKER=false
+REM Extra Claude flags, in two variables:
+REM   KIVUN_CLAUDE_FLAGS - the CLAUDE_FLAGS line of config.txt, exactly as typed.
+REM                        It can hold quotes, ( ) and other cmd characters, so
+REM                        no line here may expand it with percent signs. WSLENV
+REM                        carries it to the Linux side as it is.
+REM   CLAUDE_FLAGS       - only the picker's one-shot --continue / --resume.
+set "KIVUN_CLAUDE_FLAGS="
 set "CLAUDE_FLAGS="
 REM v1.1.3: AUTO_INSTALL_CLAUDE controls the Claude-missing flow.
 REM   yes (default) - install automatically, no prompt
@@ -136,16 +143,17 @@ if exist "%~dp0config.txt" (
     REM as a single line — findstr saw it start with # and filtered
     REM the entire file out, leaving every config key at its compiled-
     REM in default. Reading the file directly via for /f handles both
-    REM LF and CRLF; eol=# skips comments without findstr.
-    for /f "usebackq eol=# tokens=1,2 delims==" %%a in ("%~dp0config.txt") do (
+    REM LF and CRLF; eol=# skips comments without findstr. tokens=1,* keeps a
+    REM value that has = in it (--settings=file.json) in one piece.
+    for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0config.txt") do (
         if "%%a"=="RESPONSE_LANGUAGE"     set "RESPONSE_LANGUAGE=%%b"
         if "%%a"=="PRIMARY_LANGUAGE"      set "PRIMARY_LANGUAGE=%%b"
         if "%%a"=="TEXT_DIRECTION"        set "TEXT_DIRECTION=%%b"
         if "%%a"=="FOLDER_PICKER"         set "FOLDER_PICKER=%%b"
         if "%%a"=="AUTO_INSTALL_CLAUDE"   set "AUTO_INSTALL_CLAUDE=%%b"
-        if "%%a"=="CLAUDE_FLAGS"          set "CLAUDE_FLAGS=%%b"
+        if "%%a"=="CLAUDE_FLAGS"          set "KIVUN_CLAUDE_FLAGS=%%b"
     )
-    call :LOG "SUCCESS - Config loaded: language=%RESPONSE_LANGUAGE%, keyboard=%PRIMARY_LANGUAGE%, textdir=%TEXT_DIRECTION%, folderpicker=%FOLDER_PICKER%, flags=%CLAUDE_FLAGS%"
+    call :LOG "SUCCESS - Config loaded: language=%RESPONSE_LANGUAGE%, keyboard=%PRIMARY_LANGUAGE%, textdir=%TEXT_DIRECTION%, folderpicker=%FOLDER_PICKER%"
 ) else (
     call :LOG "WARNING - config.txt not found, using defaults"
 )
@@ -228,11 +236,16 @@ REM the version we loaded at startup is now stale. Only this single key
 REM needs refreshing; language/theme/bidi keys aren't editable from the
 REM picker, so the rest of the config-loaded variables are still good.
 if exist "%~dp0config.txt" (
-    for /f "usebackq eol=# tokens=1,2 delims==" %%a in ("%~dp0config.txt") do (
-        if "%%a"=="CLAUDE_FLAGS" set "CLAUDE_FLAGS=%%b"
+    for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0config.txt") do (
+        if "%%a"=="CLAUDE_FLAGS" set "KIVUN_CLAUDE_FLAGS=%%b"
     )
-    call :LOG "INFO - CLAUDE_FLAGS after picker: %CLAUDE_FLAGS%"
 )
+REM Not through :LOG - quotes in the flags would end its argument early.
+setlocal EnableDelayedExpansion
+echo [!TIME!] INFO - CLAUDE_FLAGS after picker: !KIVUN_CLAUDE_FLAGS! >> "!LOG_FILE!"
+endlocal
+if defined WSLENV set "WSLENV=%WSLENV%:KIVUN_CLAUDE_FLAGS"
+if not defined WSLENV set "WSLENV=KIVUN_CLAUDE_FLAGS"
 
 REM One-shot resume flag (--continue / --resume) chosen in the HTA picker.
 REM The picker writes it to a sidecar (NOT config.txt) so it applies to THIS

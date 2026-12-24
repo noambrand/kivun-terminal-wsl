@@ -2,13 +2,18 @@
   <img src="assets/Kivun_Terminal_Hero.png" width="700" alt="Kivun Terminal - RTL Claude Code on Windows and Linux">
 </p>
 
-<p align="center">
-  <img src="assets/Kivun_Terminal_v1.4.13.gif" width="700" alt="Kivun Terminal demo - Hebrew RTL Claude Code session">
+<p align="center" dir="rtl">
+  <strong>لقراءة ردود Claude بالعربية والفارسية والعبرية من اليمين إلى اليسار على Windows، ابدأ بـ <a href="https://github.com/noambrand/Launchpad-CLI/blob/main/README.ar.md">Launchpad CLI</a>، المنتج الرئيسي.</strong><br>
+  برنامج تثبيت واحد، بلا WSL وبلا صلاحيات المدير، والميزات تصل إليه أولاً.<br>
+  اختر Kivun Terminal إذا كان يجب أن تُقرأ الشاشة كلها من اليمين إلى اليسار (مخرجات الأدوات ونوافذ الأسئلة وطلبات الإذن وصندوق الإدخال)، أو إذا كنت تعمل على حاسوب Linux.
 </p>
 
 <p align="center">
-  <em>📹 Demo: Hebrew Claude Code session inside Kivun Terminal.
-  Full video (2:38): <a href="https://github.com/noambrand/kivun-terminal-wsl/releases/latest/download/Kivun_Terminal_v1.4.13.mp4">download MP4 (2.4 MB)</a>.</em>
+  <img src="assets/kivun-demo.gif" width="700" alt="عرض Kivun Terminal: طلب بالعبرية ورد Claude ونافذة سؤال من اليمين إلى اليسار، وتحتها شريط الحالة">
+</p>
+
+<p align="center" dir="rtl">
+  <em>📹 طلب بالعبرية ورد Claude ونافذة سؤال، كلها من اليمين إلى اليسار، وتحتها شريط الحالة، في نافذة Kivun الحقيقية.</em>
 </p>
 
 <p align="center">
@@ -32,7 +37,7 @@
 
 <h3 align="center">واجهة طرفية حقيقية لـ Claude Code بدعم RTL. عبري، عربي، فارسي، أردو و8 لغات تانية - بتنعرض صح، على Windows و Linux.</h3>
 
-<p align="center"><sub><strong>دعم macOS انتهى من الإصدار v1.2.4</strong> - مفيش هلق ولا واجهة طرفية أصلية على Mac بتعرض العبري والإنجليزي مخلوطين بشكل صحيح. <a href="mac/README.md">التفاصيل وتعليمات إزالة التثبيت ←</a></sub></p>
+<p align="center"><sub><strong>دعم macOS انتهى من الإصدار v1.2.4</strong> - بفحوصاتنا بـ 2026-05 ما كان في ولا واجهة طرفية أصلية على Mac بتعرض العبري والإنجليزي مخلوطين بشكل صحيح. دليل Gal Tidhar بيوصف إعداد شغّال: <a href="https://gal.tidhar.org.il/blog/hebrew-terminal/">I made my terminal speak Hebrew</a>. <a href="mac/README.md">التفاصيل وتعليمات إزالة التثبيت ←</a></sub></p>
 
 <p align="center">
   <a href="#quick-start">البداية السريعة</a> &bull;
@@ -48,7 +53,7 @@
 
 ## Kivun Terminal أم Launchpad CLI؟ <a id="kivun-terminal-or-launchpad-cli"></a>
 
-**لمعظم المستخدمين، الخيار الموصى به هو [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI)**، من المطوّر نفسه. يعمل على Windows وmacOS بلا WSL وبلا صلاحيات المدير، ويثبّت Claude Code أو Codex أو GitHub Copilot أو Antigravity، وعلى Windows يعرض ردود Claude بالعبرية والعربية والفارسية من اليمين إلى اليسار.
+**لمعظم المستخدمين، الخيار الموصى به هو [ClaudeCode Launchpad CLI](https://github.com/noambrand/Launchpad-CLI/blob/main/README.ar.md)**، من المطوّر نفسه. يعمل على Windows وmacOS بلا WSL وبلا صلاحيات المدير، ويثبّت Claude Code أو Codex أو GitHub Copilot أو Antigravity، وعلى Windows يعرض ردود Claude بالعبرية والعربية والفارسية من اليمين إلى اليسار.
 
 اختر Kivun Terminal فقط إذا كان أحد هذه الشروط ضرورياً:
 
@@ -71,14 +76,14 @@
 <tr><td><strong>ردود Claude بالعبرية والعربية والفارسية من اليمين إلى اليسار</strong></td><td>✅ على Windows، مع Claude Code، ومعها معاينة فوق صندوق الإدخال أثناء الكتابة</td><td>✅</td></tr>
 <tr><td><strong>من اليمين إلى اليسار أيضاً في مخرجات الأدوات ونوافذ الأسئلة وصندوق الإدخال</strong></td><td>❌</td><td>✅</td></tr>
 <tr><td><strong>نسخ النص المكتوب من اليمين إلى اليسار</strong></td><td>الأمر <code>/copy</code> ينسخ آخر رد من Claude نصاً نظيفاً</td><td>النسخ بالفأرة يحافظ على الترتيب الصحيح</td></tr>
-<tr><td><strong>شريط حالة حي</strong></td><td>الموديل، والـ context، والـ tokens، وحدود Session وWeekly مع عدّ تنازلي واليوم والساعة الدقيقين لكل إعادة ضبط، وخطتك، وإصدار Claude Code</td><td>الموديل، والـ context، والـ tokens، وحدود Session وWeekly مع عدّ تنازلي لكل إعادة ضبط</td></tr>
-<tr><td><strong>تنبيهات صوتية</strong></td><td>4 تنبيهات، عادية أو مضحكة، بـ 11 صوتاً</td><td>4 تنبيهات، عادية أو مضحكة، بصوت واحد</td></tr>
+<tr><td><strong>شريط حالة حي</strong></td><td>الموديل، والـ context، والـ tokens، وحدود Session وWeekly مع عدّ تنازلي واليوم والساعة الدقيقين لكل إعادة ضبط، وخطتك، وإصدار Claude Code</td><td>الموديل، والـ context، والـ tokens، وحدود Session وWeekly مع عدّ تنازلي واليوم والساعة الدقيقين لكل إعادة ضبط، وخطتك، وإصدار Claude Code</td></tr>
+<tr><td><strong>تنبيهات صوتية</strong></td><td>5 تنبيهات، عادية أو مضحكة، بـ 11 صوتاً</td><td>4 تنبيهات، عادية أو مضحكة، بصوت واحد</td></tr>
 <tr><td><strong>اختيار المجلد، والملفات الشخصية بأسماء، ولون الطرفية، و"Open with" بالنقر الأيمن</strong></td><td>✅</td><td>✅</td></tr>
-<tr><td><strong>المتابعة التلقائية بعد إعادة ضبط حد الـ 5 ساعات</strong> (اختياري)</td><td>✅</td><td>✅</td></tr>
+<tr><td><strong>استمرار العمل تلقائياً بعد إعادة ضبط حد الاستخدام</strong></td><td>✅ يتولّاه Claude Code</td><td>✅ يتولّاه Claude Code</td></tr>
 </tbody>
 </table>
 
-<p><strong><a href="https://github.com/noambrand/Launchpad-CLI">تنزيل Launchpad CLI ←</a></strong></p>
+<p><strong><a href="https://github.com/noambrand/Launchpad-CLI/blob/main/README.ar.md">تنزيل Launchpad CLI ←</a></strong></p>
 
 > التفاصيل التقنية (BiDi wrapper، حقن RLM، حلول Konsole 23.x، إلخ) موجودة بباقي الـ README وفي [`docs/`](docs/) لأي حدا بدّو يعمّق.
 
@@ -95,10 +100,10 @@
 </p>
 
 <ul dir="rtl">
-<li><strong>🆕 برفايلز بأسماء (v1.4.0+)</strong> - احفظ فولدر + موديل + flags + slash-commands الإقلاع + متغيرات بيئة لكل مشروع. صف الـ chips فوق الـ picker بيخليك تنقّل بين البرفايلز بكبسة وحدة؛ البرفايل الفعّال مظلّل أزرق. متغيرات البيئة لكل برفايل (<code>ANTHROPIC_API_KEY</code>، <code>DEBUG</code>، <code>MCP_*</code> مخصصة، …) بتمرّ عبر <code>WSLENV</code> على Windows / <code>export</code> على Linux لحتى توصل لجلسة Claude Code. القيم مخفية بمعاينة الأمر افتراضياً عشان أمان الـ screenshots؛ اضغط <code>👁 show values</code> للإظهار.</li>
-<li><strong>دايلوغ اختيار الفولدر</strong> على اختصار سطح المكتب (الصورة فوق) - تصفّح شجرة الفولدرات <strong>أو</strong> اكتب/الصق مسار Windows، مع اختيار الموديل بالـ radio (Opus / Sonnet / Haiku)، وflag chips بكبسة وحدة (رد بالعبري، High effort، قبول تعديلات الملفات تلقائياً، Read-only، إلخ)، وtextarea لslash commands الإقلاع متل <code>/voicemode:converse</code>.</li>
+<li><strong>🆕 برفايلز بأسماء (v1.4.0+)</strong> - احفظ فولدر + موديل + flags + slash-commands الإقلاع + متغيرات بيئة لكل مشروع. صف الـ chips فوق الـ picker بيخليك تنقّل بين البرفايلز بكبسة وحدة؛ البرفايل الفعّال مظلّل أزرق. البرفايل بيحتفظ بالفولدر تبعو حتى لو شغّلت فولدر تاني مرة وحدة؛ وزر <code>Save folder</code> جنب خانة المسار بيغيّره. متغيرات البيئة لكل برفايل (<code>ANTHROPIC_API_KEY</code>، <code>DEBUG</code>، <code>MCP_*</code> مخصصة، …) بتمرّ عبر <code>WSLENV</code> على Windows / <code>export</code> على Linux لحتى توصل لجلسة Claude Code. القيم مخفية بمعاينة الأمر افتراضياً عشان أمان الـ screenshots؛ اضغط <code>👁 show values</code> للإظهار.</li>
+<li><strong>دايلوغ اختيار الفولدر</strong> على اختصار سطح المكتب (الصورة فوق) - تصفّح شجرة الفولدرات <strong>أو</strong> اكتب/الصق مسار Windows، مع اختيار الموديل بالـ radio (Opus / Sonnet / Haiku)، و<strong>Quick options</strong> بكبسة وحدة (رد بالعبري، Plan first، Auto، High / Extra high / Max effort، قبول تعديلات الملفات تلقائياً، Read-only، إلخ)، وtextarea لslash commands الإقلاع متل <code>/voicemode:converse</code>.</li>
 <li><strong>كبسة يمين "Open with Kivun Terminal"</strong> على أي فولدر بـ File Explorer - بيقلع مباشرة على الفولدر هاد، ويتجاوز الـ picker.</li>
-<li><strong>سطر حالة حي بسطرين</strong> أسفل كل جلسة Claude Code - الموديل، نسبة الـ context، إجمالي tokens، مدة الجلسة، واستهلاك الـ 5 ساعات / 7 أيام مع عدّ تنازلي للريسِت.</li>
+<li><strong>سطر حالة حي بسطرين</strong> أسفل كل جلسة Claude Code - الموديل، نسبة الـ context، tokens المحادثة الرئيسية وtokens الـ agents المساعدة، مدة الجلسة، استهلاك الـ 5 ساعات / 7 أيام مع عدّ تنازلي واليوم والساعة بالضبط لكل ريسِت، خطتك، وإصدار Claude Code.</li>
 <li><strong>اختر لون خلفية الطرفية</strong> لـ Konsole. أزرق Kivun الفاتح (<code>#C8E6FF</code>) افتراضياً؛ بدّله إلى <code>dark</code> أو <code>black</code> أو <code>white</code> أو <code>default</code> (ثيم الطرفية الخاص بك) أو أي لون HEX مثل <code>#1e1e2e</code> عبر <code>TERMINAL_COLOR=</code> في الإعدادات. يُختار لون النص تلقائياً لسهولة القراءة.</li>
 <li><strong>BiDi wrapper</strong> بيصلّح أخطاء عرض العبري/العربي/الفارسي بالـ TUI تبع Claude Code (شوف <a href="#bidi-wrapper">BiDi Wrapper</a> تحت لسبع تصليحات محددة).</li>
 <li><strong>بيثبّت كل شي تلقائياً</strong> - WSL2 + Ubuntu + Konsole + Node.js + Claude Code، على جهاز Windows نظيف. المثبّت بيسأل مرة وحدة وبيدبّر الباقي.</li>
@@ -138,7 +143,7 @@ cd kivun-terminal-wsl
 
 ### macOS
 
-**ما بنعد ندعم من v1.2.4.** مفيش واجهة طرفية أصلية على macOS بتعرض عبري + إنجليزي مخلوطين بشكل صحيح اليوم (Apple Terminal ما عندو محرك BiDi، iTerm2 3.6.x بيعكس العبري، و`bidi_enabled` تبع WezTerm نص-مكسور بالنصوص المخلوطة). للشغل بالعبري على Mac، استعمل جهاز Windows أو Linux. السياق الكامل، الأدلة، وتعليمات إزالة التثبيت بـ [`mac/README.md`](mac/README.md). مستخدمين v1.2.x على Mac لسا بيقدروا ينزّلوا الـ `.pkg` المُهمَل من [إصدار v1.2.3](https://github.com/noambrand/kivun-terminal-wsl/releases/tag/v1.2.3) للرجوع للخلف.
+**ما بنعد ندعم من v1.2.4.** بفحوصاتنا بـ 2026-05 ما كان في ولا واجهة طرفية أصلية على macOS بتعرض عبري + إنجليزي مخلوطين بشكل صحيح (Apple Terminal ما عندو محرك BiDi، iTerm2 3.6.x بيعكس العبري، و`bidi_enabled` تبع WezTerm نص-مكسور بالنصوص المخلوطة). دليل Gal Tidhar بيوصف إعداد شغّال: [I made my terminal speak Hebrew](https://gal.tidhar.org.il/blog/hebrew-terminal/) (WezTerm مع `bidi_enabled = true` وخط Miriam Mono CLM). ما جرّبناه على Mac. للشغل بالعبري على Mac، اتبع هالدليل أو استعمل جهاز Windows أو Linux. السياق الكامل، الأدلة، وتعليمات إزالة التثبيت بـ [`mac/README.md`](mac/README.md). مستخدمين v1.2.x على Mac لسا بيقدروا ينزّلوا الـ `.pkg` المُهمَل من [إصدار v1.2.3](https://github.com/noambrand/kivun-terminal-wsl/releases/tag/v1.2.3) للرجوع للخلف.
 
 > أول تشغيل على Windows أو Linux بدّو اشتراك Claude Pro/Max أو [مفتاح Anthropic API](https://console.anthropic.com).
 
@@ -146,19 +151,22 @@ cd kivun-terminal-wsl
 
 شريط حالة حي بسطرين أسفل كل جلسة Claude Code - نفس `statusline.mjs` بييجي بكل الـ installers وبيتسجّل بـ `~/.claude/settings.json` تلقائياً:
 
-> **MyProject** | 🟢 Sonnet 4.6 | Context 🟩🟩🟩🟩🟩⬜⬜⬜⬜⬜ 51% | tokens: 284K | 24:13
+> **MyProject** | 🟡 Sonnet 4.6 | Context 🟨🟨🟨🟨🟨⬜⬜⬜⬜⬜ 51% | main: 284K tokens | agents: 0 tokens | duration:24m
 >
-> Session 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ 77% resets in 4h15m &nbsp;|&nbsp; Weekly 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16% resets in 6d18h
+> Session 🟨🟨🟨🟨🟨🟨🟨🟨⬜⬜ 77% resets in 4h15m (Sun Jan 4 18:30) &nbsp;|&nbsp; Weekly 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16% resets in 6d18h (Sun Jan 11 08:15) &nbsp;|&nbsp; Max &nbsp;|&nbsp; v2.1.334
 
 <table dir="rtl">
 <thead><tr><th>الحقل</th><th>شو بيعرض</th></tr></thead>
 <tbody>
 <tr><td><strong>الموديل</strong></td><td>موديل Claude الفعّال (مرمّز بالألوان: أخضر = Opus، أصفر = Sonnet/Haiku)</td></tr>
 <tr><td><strong>Context</strong></td><td>نسبة نافذة الـ context المستهلكة (أخضر/أصفر/أحمر)</td></tr>
-<tr><td><strong>Tokens</strong></td><td>مجموع input + output tokens بهالجلسة</td></tr>
-<tr><td><strong>Session / Weekly</strong></td><td>نسبة حد الاستهلاك مع عدّ تنازلي للريسِت</td></tr>
+<tr><td><strong>main / agents</strong></td><td>حجم المحادثة الرئيسية بآخر رد من Claude (بينزل بعد <code>/compact</code>)، وtokens الـ agents المساعدة</td></tr>
+<tr><td><strong>Session / Weekly</strong></td><td>نسبة حد الاستهلاك مع عدّ تنازلي واليوم والساعة بالضبط للريسِت. على خطة Ultra مكتوب جنب Session كلمة <code>unlimited</code></td></tr>
+<tr><td><strong>الخطة والإصدار</strong></td><td>خطة Claude تبعتك وإصدار Claude Code</td></tr>
 </tbody>
 </table>
+
+> **إيمتى بتتحدّث الأرقام؟** نسب <strong>Session / Weekly</strong> وأعداد الـ tokens بتتحدّث لما Claude يخلّص رد. العدّ التنازلي ومدة الجلسة بيتحركوا كل دقيقة، حتى وأنت عم تكتب أو تقرا. قبل أول رد من Claude بيطلع <code>--</code> مكان النسب.
 
 ## ثيم الواجهة الطرفية
 
@@ -229,11 +237,16 @@ cd kivun-terminal-wsl
 </table>
 
 ```ini
-RESPONSE_LANGUAGE=hebrew         # 23+ languages supported
-TEXT_DIRECTION=rtl               # rtl or ltr
-KIVUN_BIDI_WRAPPER=on            # on (default) or off
-FOLDER_PICKER=true               # show the picker dialog from the desktop shortcut
-CLAUDE_FLAGS=                    # default Claude flags applied to every launch
+# 23+ languages supported
+RESPONSE_LANGUAGE=arabic
+# rtl or ltr
+TEXT_DIRECTION=rtl
+# on (default) or off
+KIVUN_BIDI_WRAPPER=on
+# show the picker dialog from the desktop shortcut
+FOLDER_PICKER=true
+# default Claude flags
+CLAUDE_FLAGS=
 ```
 
 ### Claude flags الافتراضية
@@ -244,7 +257,7 @@ CLAUDE_FLAGS=                    # default Claude flags applied to every launch
 CLAUDE_FLAGS=--model opus --continue
 ```
 
-المرجع الكامل للـ flags المدعومة (مأخوذ من `claude --help`، ~25 خيار) موجود بآخر `config.txt` للمراجعة السهلة. الشائعة:
+المرجع الكامل للـ flags المدعومة (مأخوذ من `claude --help`، ~25 خيار) موجود بأول `config.txt` على Windows للمراجعة السهلة؛ على Linux شغّل `claude --help`. الشائعة:
 
 <table dir="rtl">
 <thead><tr><th>الـ Flag</th><th>شو بيعمل</th></tr></thead>
@@ -258,7 +271,7 @@ CLAUDE_FLAGS=--model opus --continue
 </tbody>
 </table>
 
-تقدر كمان تعدّل `CLAUDE_FLAGS` من داخل دايلوغ folder picker - اضغط **Edit Default Flags** لفتح `config.txt` بـ Notepad، عدّل، احفظ، وبعدين شغّل.
+القيمة اللي فيها مسافات لازم تكون بين علامتي اقتباس: `CLAUDE_FLAGS=--append-system-prompt "keep answers short"`. على Windows، الـ folder picker بيكتب هالسطر من جديد مع كل تشغيل، فاختار الـ flags من **Quick options** أو من خانة **Custom** جواته. التعديل بـ `config.txt` بيشتغل مع الفتح بالكبسة اليمين، لحد التشغيل الجاي من الـ picker. على Linux، حطّ الـ flags بـ `config.txt`.
 
 شوف `docs/CHANGELOG.md` للقائمة الكاملة للغات المدعومة ومفاتيح الإعدادات.
 
@@ -290,7 +303,7 @@ CLAUDE_FLAGS=--model opus --continue
 
 ## 🤝 مشاريع متعلّقة بمجتمع RTL-for-AI-tools
 
-ست مطورين مستقلين كل واحد منهم بنى تصليح RTL على مستوى الـ userland لمنظومة الـ AI tooling. حقيقة إنّو كلنا اضطرّينا نشحن تصليحنا الخاص هي بحد ذاتها تعليق على قد ايش شغل الـ BiDi بالـ upstream متأخر:
+سبع مطورين مستقلين كل واحد منهم بنى تصليح RTL على مستوى الـ userland لمنظومة الـ AI tooling. حقيقة إنّو كلنا اضطرّينا نشحن تصليحنا الخاص هي بحد ذاتها تعليق على قد ايش شغل الـ BiDi بالـ upstream متأخر:
 
 <ul dir="rtl">
 <li><strong><a href="https://github.com/Lidor-Mashiach/Adaptive-RTL-Extension">Adaptive-RTL-Extension</a></strong> من Lidor Mashiach - إضافة متصفح عامة مع click-to-select لـ RTL لأي موقع، بما فيه واجهات شات الـ LLM (Claude.ai، ChatGPT، Gemini، إلخ).</li>
@@ -298,6 +311,7 @@ CLAUDE_FLAGS=--model opus --continue
 <li><strong><a href="https://github.com/GuyRonnen/rtl-for-vs-code-agents">rtl-for-vs-code-agents</a></strong> من Guy Ronnen - إضافة VS Code بتغطّي Claude Code، Cursor، Antigravity، و Gemini Code Assist بطبقة الـ webview.</li>
 <li><strong><a href="https://open-vsx.org/extension/yechielby/claude-code-rtl">Claude Code RTL Support</a></strong> من Yechiel Bar-Yehuda - إضافة VS Code / Cursor / Antigravity مبنية تحديداً لإضافة Claude Code IDE الرسمية. <strong>+6,700 تنزيل</strong> <sub><sup>(+4.6K Open VSX / +2.1K [VS Marketplace](https://marketplace.visualstudio.com/items?itemName=yechielby.claude-code-rtl))</sup></sub>. مكمّلة لتصليح الـ webview الأعم تبع Guy Ronnen فوق - <strong>اختار هاي إذا أنت تحديداً بتعيش جوّا بانل Claude Code IDE.</strong></li>
 <li><strong><a href="https://github.com/asaf-aizone/Claude-for-word-RTL-fix">Claude-for-word-RTL-fix</a></strong> من Asaf Aizone - تصليح RTL للعبري/العربي لإضافة Claude for Word (Desktop).</li>
+<li><strong><a href="https://gal.tidhar.org.il/blog/hebrew-terminal/">I made my terminal speak Hebrew</a></strong> من Gal Tidhar - دليل وسكربت تثبيت لـ macOS: WezTerm مع <code>bidi_enabled = true</code> وخط Miriam Mono CLM، فردود Claude Code بالعبري بتظهر من اليمين لليسار بالواجهة الطرفية على Mac. هاي هي الطريق لـ Mac، لأنّو Kivun ما إلو نسخة macOS (شوف <a href="mac/README.md"><code>mac/README.md</code></a>).</li>
 <li><strong><a href="https://github.com/noambrand/kivun-terminal-wsl">kivun-terminal-wsl</a></strong> (هاد الـ repo) - تصليح بطبقة الواجهة الطرفية: wrapper Node اسمه <code>kivun-claude-bidi</code> لمخرجات Claude Code TUI، مع مثبّت بكبسة وحدة لـ WSL2+Konsole على Windows أو Konsole على Linux. (macOS مهمَل من v1.2.4 - شوف <a href="mac/README.md"><code>mac/README.md</code></a>.)</li>
 </ul>
 

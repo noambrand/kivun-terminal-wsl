@@ -9,21 +9,28 @@
 # QUICK SETTINGS (the things most users want to change)
 # =================================================================
 
-# Default flags appended to every `claude` invocation. Mix and match
-# as you would type them on the command line — no quoting needed.
+# Default flags appended to every `claude` invocation. Write them as you
+# would type them on the command line. Put a value that has spaces in it
+# in double quotes:  --append-system-prompt "keep answers short"
 #
-# RECOMMENDED PRESETS (uncomment ONE line, or write your own combo):
-#   CLAUDE_FLAGS=                                       # default — plain interactive session
-#   CLAUDE_FLAGS=--continue                             # always resume your last conversation
-#   CLAUDE_FLAGS=--continue --model opus                # resume + force Opus
-#   CLAUDE_FLAGS=--model opus --permission-mode auto    # always-on, always-Opus
+# The folder picker writes this line again at every launch, with the flags
+# you chose there. To set flags for the picker, use its Quick options or its
+# Custom box. A change you make here works for launches without the picker
+# (right-click a folder), until the next launch from the picker.
+#
+# EXAMPLES (copy what comes after the = into the CLAUDE_FLAGS line below):
+#   plain interactive session:            CLAUDE_FLAGS=
+#   always resume your last conversation: CLAUDE_FLAGS=--continue
+#   resume, always with Opus:             CLAUDE_FLAGS=--continue --model opus
+#   always Opus, in Auto mode:            CLAUDE_FLAGS=--model opus --permission-mode auto
 #
 # Common Claude Code flags (full list: run `claude --help`):
 #
 #   -c, --continue                       Resume your last conversation in this dir
 #   -r, --resume [id]                    Resume a session by ID (or open picker)
-#       --model <name>                   Force model: opus | sonnet | haiku
-#       --fallback-model <name>          Auto-switch to this model when default overloaded
+#       --model <name>                   Model: fable | opus | sonnet | haiku, or a full name
+#       --fallback-model <name>          Model to use while the main one is busy
+#                                        (several: comma-separated, in order)
 #   -p, --print                          One-off answer, no interactive chat
 #       --append-system-prompt "..."     Add to the system prompt
 #       --system-prompt "..."            Replace the system prompt entirely
@@ -31,13 +38,14 @@
 #       --allowedTools "Bash(git:*) Edit"   Whitelist tools
 #       --disallowedTools "..."          Blacklist tools
 #       --tools <list>                   Replace the active tool set
-#       --permission-mode <mode>         acceptEdits | bypassPermissions | default
-#                                        | dontAsk | plan | auto
+#       --permission-mode <mode>         manual | acceptEdits | plan | auto
+#                                        | dontAsk | bypassPermissions
 #       --dangerously-skip-permissions   Skip ALL permission prompts (sandboxes only)
-#       --effort <level>                 Effort level: low | medium | high
+#       --effort <level>                 Effort level: low | medium | high | xhigh | max
 #       --max-budget-usd <amount>        Hard $ cap (only with --print)
 #       --agent <name>                   Use a specific agent
-#       --plugin-dir <paths...>          Load plugins from directories
+#       --plugin-dir <path>              Load a plugin from a folder or .zip
+#                                        (repeat the flag for more plugins)
 #       --mcp-config <files...>          Load MCP servers from JSON
 #   -w, --worktree [name]                Create a new git worktree for this session
 #       --tmux                           Open inside tmux (with --worktree)
@@ -66,14 +74,17 @@ RESPONSE_LANGUAGE=english
 # inside Konsole. Default: hebrew.
 PRIMARY_LANGUAGE=hebrew
 
-# When the 5-hour usage limit is hit, Claude Code sits idle until you come
-# back and type something. With this ON, Kivun waits until the limit's real
-# reset time has passed and then types "continue" ONCE for you, so unattended
-# work resumes on its own. It does NOT bypass the limit — it only waits for the
-# reset the provider itself reports, then resumes. Your PC must stay on (not
-# asleep) and the Kivun window must stay open. If you resume manually first,
-# nothing is injected. Please read the caveats in docs/RELEASE_NOTES_1.7.0.md
-# (this automates around provider rate limits — use at your own discretion).
+# When a usage limit stops Claude mid-task, Claude Code (2.1.234 or later, signed
+# in with a claude.ai subscription) waits in the open window and continues the
+# task by itself after the limit resets. Keep the window open and the PC awake:
+# if the PC slept for more than about 30 minutes and the limit reset during that
+# sleep, press Enter to continue. Anthropic's page about it:
+#   https://code.claude.com/docs/en/interactive-mode#wait-for-a-usage-limit-to-reset
+#
+# AUTO_CONTINUE is Kivun's own option for an older Claude Code: it waits until the
+# reset time has passed and then types "continue" ONCE for you. It does NOT bypass
+# the limit. Leave it off when Claude Code continues by itself. Notes about it:
+# docs/RELEASE_NOTES_1.7.0.md
 # Default: false
 AUTO_CONTINUE=false
 

@@ -3,6 +3,45 @@
 All notable changes to Kivun Terminal are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.11.0] - 2026-12-24
+
+- Claude Code's colors fit the Kivun background: a light theme on a light background, a dark
+  theme on a dark one, in Kivun sessions only. Your saved theme stays as it is, and `auto` and
+  custom themes are kept. Yellow and grey text is readable on light and on dark backgrounds.
+- The status line shows the exact day and hour of each limit reset beside the countdown, the
+  tokens of the main conversation and of its helper agents, your Claude plan and the Claude
+  Code version. The countdowns move every minute, also while Claude is idle.
+- Quick options and typed flags reach Claude whole: a value in double quotes, such as
+  `--append-system-prompt "answer in Hebrew, in short"`, stays in one piece from the folder
+  picker, from the right-click menu and on Linux. An instruction from a quick option is added
+  to the reply-language instruction, so Claude follows both.
+- The folder picker has quick options for `Plan first`, `Auto`, `Extra high effort` and
+  `Max effort`, and opens at its full size at 125% and 150% display scaling.
+- A named profile keeps its folder when you launch another folder once. The `Save folder`
+  button beside the path box changes it.
+- The Windows installer adds an audio player (`paplay`) to Ubuntu, and the Linux installer adds
+  one when none is there, so the voice alerts have a program to play them. On a computer that
+  already has Kivun, run the installer again to get it.
+- "Attention required" plays when Claude's last reply asks you something, or when a question box
+  or a plan approval is on screen. Its repeat reminder follows the last reply.
+- Your own recordings in `~/.claude/sounds` stay in place when Kivun starts or updates. Delete
+  a recording and start Kivun again to get the bundled clip back (on Linux, run
+  `linux/install.sh` again).
+- The sound controls in the folder picker, and the `Sound ON`, `Sound OFF` and other files in
+  `%LOCALAPPDATA%\Kivun-WSL\sounds`, act on the Ubuntu that Kivun uses, also when it is
+  registered as `Ubuntu-24.04`.
+- When `~/.claude/settings.json` contains a typo, Kivun leaves the file exactly as it is.
+- Hebrew and Arabic replies start from the right and numbers stay in their place, also when
+  Claude redraws the screen and when Kivun is started from a Windows Terminal tab. The status
+  line and other left-to-right rows keep their colors beside right-to-left text.
+- When Claude Code redraws the screen, the first line of a Hebrew or Arabic reply stays on the
+  right, numbers stay beside the words they belong to, and each line keeps its own color.
+- Konsole does not draw a colored bar at the left edge while Claude redraws the screen.
+- On Linux, Claude uses the output style you chose in it, and `--continue` or `--resume` in a
+  folder with no conversation opens a fresh session. Run `linux/install.sh` again to get both.
+- `config.txt` lists the models, permission modes and effort levels Claude Code accepts, and
+  says how to write a value with spaces. An existing `config.txt` is kept as it is.
+
 ## [1.10.1] - 2026-11-29
 
 - Folders whose names contain parentheses or `&`, such as `New folder (2)` or `R&D`, open in
