@@ -2,10 +2,11 @@
 // Installs the Claude Code voice-alert system for the current user:
 //   1. Deploys the bundled sounds toolkit (including the regular/ and funny/ clip
 //      sets) to ~/.claude/sounds — user-writable, so the on/off + mode switches and
-//      the nag lock-file can be written at runtime. An existing config.json is
-//      preserved across upgrades so the user's choices survive.
+//      the nag lock-file can be written at runtime. An existing config.json and any
+//      clip already there are kept, so the user's choices and own recordings survive.
 //   2. Merges the hooks into ~/.claude/settings.json, idempotently — re-running
-//      replaces only OUR hooks and leaves every other setting untouched:
+//      replaces only OUR hooks and leaves every other setting untouched. A file that
+//      is not valid JSON is never written (exit 1):
 //        PermissionRequest -> permission (the numbered confirm; interactive only)
 //        Notification(idle) -> waiting + arm the (off-by-default) repeat reminder
 //        UserPromptSubmit / PostToolUse -> disarm the reminder
@@ -15,7 +16,7 @@
 //
 // Usage: node configure-sound-hooks.js
 //   Run it from the bundled copy; it deploys into ~/.claude/sounds and wires the
-//   hooks to point there. Safe on every install/upgrade. Never needs admin.
+//   hooks to point there. Kivun runs it on every start. Never needs admin.
 
 const fs = require('fs');
 const path = require('path');
@@ -42,6 +43,8 @@ function copyInto(src, dst) {
     } else if (st.isFile()) {
       // Preserve the user's saved settings across upgrades.
       if (name === 'config.json' && fs.existsSync(dp)) continue;
+      // A clip that is already there may be the user's own recording.
+      if (/\.wav$/i.test(name) && fs.existsSync(dp) && fs.statSync(dp).size > 0) continue;
       try { fs.copyFileSync(sp, dp); } catch (e) {}
     }
   }
@@ -51,8 +54,49 @@ if (path.resolve(srcDir) !== path.resolve(destDir)) copyInto(srcDir, destDir);
 // --- 2. Merge hooks into ~/.claude/settings.json (idempotent) ---------------------
 const soundsDir = destDir.replace(/\\/g, '/'); // forward slashes work in every shell
 
-let settings = {};
-try { settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch (e) {}
+// The settings as an object; {} when the file is missing or empty; null when it holds
+// anything else we can't read as one.
+function readSettings() {
+  let text;
+  try { text = fs.readFileSync(settingsFile, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? {} : null; }
+  text = text.replace(/^\uFEFF/, ''); // a byte-order mark some editors add
+  if (!text.trim()) return {};
+  try {
+    const s = JSON.parse(text);
+    return s && typeof s === 'object' && !Array.isArray(s) ? s : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Written to a temporary file first, then renamed over settings.json, so a failed write
+// leaves the old file. A settings.json that is a link stays one: its target is replaced.
+function writeSettings(s) {
+  let target = settingsFile;
+  let mode = 0o666; // the default for a file that isn't there yet
+  if (fs.existsSync(settingsFile)) {
+    target = fs.realpathSync(settingsFile);
+    fs.accessSync(target, fs.constants.W_OK); // a write-protected file stays as it is
+    mode = fs.statSync(target).mode & 0o777;
+  }
+  const tmp = target + '.kivun-' + process.pid + '.tmp';
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(s, null, 2) + '\n', { mode });
+    fs.renameSync(tmp, target);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch (_) { /* never written */ }
+    throw e;
+  }
+}
+
+const settings = readSettings();
+if (settings === null) {
+  // The file's text stays out of the message: it may hold keys, and this goes to a log.
+  console.error(settingsFile + ' could not be read as JSON, so it was left as it is and the voice alerts were not connected. ' +
+    'Fix the file, then run: node "' + soundsDir + '/configure-sound-hooks.js"');
+  process.exit(1);
+}
+const before = JSON.stringify(settings);
 
 const node = (script, arg) => ({
   type: 'command',
@@ -106,5 +150,6 @@ settings.hooks.PostToolUse.push({ matcher: '', hooks: [node('reminder.js', 'disa
   }
 );
 
-fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2) + '\n');
+// Usually nothing changed since the last start: then the file is not touched.
+if (JSON.stringify(settings) !== before) writeSettings(settings);
 console.log('Voice alerts installed -> ' + destDir);

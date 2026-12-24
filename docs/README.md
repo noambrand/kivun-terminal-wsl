@@ -15,7 +15,7 @@
 - **Desktop shortcut**: double-click **Kivun Terminal** on your desktop. A folder picker dialog opens with two clearly labeled options:
   - **Type or paste a Windows path** (e.g. `C:\Users\you\projects\my-app`) and click **Launch**.
   - **Browse Folder Tree** to pick a folder visually.
-  - The dialog also has an **Edit Default Flags** button that opens `config.txt` so you can change Claude flags, response language, etc.
+  - The dialog also has an **Open config.txt (advanced)** button for the response language and other settings. Claude flags are set in the dialog itself, under **Advanced options**.
 - **From any folder**: right-click → **Open with Kivun Terminal** (opens that folder directly, skipping the picker)
 
 ### First run
@@ -40,7 +40,7 @@ Edit `%LOCALAPPDATA%\Kivun-WSL\config.txt`:
 
 | Setting | What it does | Default |
 |---|---|---|
-| `CLAUDE_FLAGS` | space-separated flags appended to every `claude` invocation (e.g. `--continue`, `--model opus`); see the full reference list inside `config.txt` | *(empty)* |
+| `CLAUDE_FLAGS` | space-separated flags appended to every `claude` invocation (e.g. `--continue`, `--model opus`); a value that has spaces in it goes in double quotes; see the full reference list inside `config.txt` | *(empty)* |
 | `FOLDER_PICKER` | `true` shows the picker dialog from the desktop shortcut; `false` skips it and opens in `%USERPROFILE%` | `true` |
 | `RESPONSE_LANGUAGE` | language Claude replies in | `english` |
 | `PRIMARY_LANGUAGE` | keyboard layout paired with `us` for Alt+Shift | `hebrew` |
@@ -82,7 +82,7 @@ For most people, the recommended choice is [ClaudeCode Launchpad CLI](https://gi
 - **Collapsible Advanced section in the picker (v1.4.4+).** Model / flags / startup-cmds / env-vars now hide behind a single `Advanced options` toggle, so first-time users see only folder selection. Window opens at 690 px and grows to fit content when expanded.
 - **Sticky `--continue` fix (v1.4.4+).** Picking *Continue last* in the picker no longer writes `--continue` into `config.txt`'s `CLAUDE_FLAGS` line; that bug used to crash right-click *Open with Kivun Terminal* launches on folders with no prior session ("No conversation found to continue").
 - **HTA folder picker dialog (v1.3.0+).** The desktop shortcut now opens a single dialog with two clearly numbered options — type/paste a Windows path or browse the folder tree — plus an **Edit Default Flags** button that opens `config.txt`. Replaces the v1.2.5–v1.2.6 native `BrowseForFolder` dialog because users couldn't find where to type a path. Cancel still falls back silently to `%USERPROFILE%`.
-- **`CLAUDE_FLAGS=` in `config.txt` (v1.2.7+).** Set default Claude flags applied to every launch (e.g. `CLAUDE_FLAGS=--model opus --continue`). The reference list at the bottom of `config.txt` enumerates ~25 supported flags from `claude --help`. No temp files involved — flags are passed straight from `kivun-terminal.bat` → `kivun-launch.sh` → the `claude` invocation.
+- **`CLAUDE_FLAGS=` in `config.txt` (v1.2.7+).** Set default Claude flags applied to every launch (e.g. `CLAUDE_FLAGS=--model opus --continue`). The reference list at the top of `config.txt` enumerates ~25 supported flags from `claude --help`. No temp files involved — flags are passed straight from `kivun-terminal.bat` → `kivun-launch.sh` → the `claude` invocation.
 - **Reorganized `config.txt` (v1.2.8+).** Quick settings (CLAUDE_FLAGS, FOLDER_PICKER, RESPONSE_LANGUAGE, PRIMARY_LANGUAGE) now appear at the top; display/install settings in the middle; BiDi wrapper tunables and the full 23-language reference list at the bottom. Optimised for the user who just wants to flip 1–2 settings and close the file.
 - **No more duplicate Claude window (v1.2.6).** Removed the racy 13-second `pgrep -x konsole` polling that on slower machines spawned a SECOND Claude in the parent cmd window while Konsole eventually started its own. `kivun-terminal.bat` now spawns `kivun-launch.sh` async and exits cleanly; `BASH_LAUNCH_LOG.txt` is the source of truth for diagnostics.
 - **Statusline renders both rows (v1.2.5).** Per-session settings file is now minimal `{statusLine: {type, command, lines: 2}}` — Claude Code 2.1.x needs the explicit `lines: N` key; `padding` is horizontal-only and won't reserve vertical space.

@@ -129,6 +129,11 @@
   button.cancel { min-width: 100px; }
   button.ok { min-width: 240px; font-size: 15px; }
 
+  /* Path box with the "Save folder" button beside it */
+  .path-row { display: flex; align-items: center; }
+  .path-row input[type=text] { flex: 1; }
+  .path-row button { margin-left: 8px; }
+
   /* Advanced collapsible (wraps flags + startup cmds + env vars) */
   .advanced-toggle {
     display: flex;
@@ -593,14 +598,17 @@
   // Voice-alert ("Sound alerts") controls. Kivun runs Claude inside WSL, so the
   // live config the alert scripts read lives in the DISTRO's home at
   // ~/.claude/sounds/config.json — NOT a Windows path. We reach it the same way
-  // the launcher does: `wsl -d Ubuntu` (the hardcoded DISTRO in
-  // kivun-terminal.bat). Reads capture WSL stdout into a Windows temp file;
+  // the launcher does: `wsl -d <distro>`, with the name kivun-terminal.bat found
+  // ("Ubuntu" or "Ubuntu-24.04"...) and left in %DISTRO%, which this picker
+  // inherits. The pattern keeps anything that is not a plain name off the command
+  // line. Reads capture WSL stdout into a Windows temp file;
   // writes go through voice.js, which preserves any unknown keys and re-reads
   // config on every play, so changes apply immediately. Quirk handled in
   // wslSetStateCmd: `voice.js every N` also turns repeat ON, so repeat is set
   // LAST. soundCfg is the parsed config, or null when WSL is unreachable or
   // voice alerts aren't installed in the distro yet.
-  var SND_DISTRO = "Ubuntu";  // keep in sync with DISTRO in kivun-terminal.bat
+  var SND_DISTRO = wshShell.ExpandEnvironmentStrings("%DISTRO%");
+  if (!/^[A-Za-z0-9._-]+$/.test(SND_DISTRO)) SND_DISTRO = "Ubuntu";
   var soundReadTmp = kivunDir + "\\kivun-sound-config.tmp.json";
   var soundCfg = null;
 
@@ -646,6 +654,35 @@
   function clearError() { document.getElementById("err").innerText = ""; }
   function showError(msg) { document.getElementById("err").innerText = msg; }
 
+  // ---- A named profile's folder changes only when it is saved --------
+  // Launching another folder once, or switching profiles after browsing, leaves
+  // the profile's folder as it is. The same folder counts as the same whatever
+  // the case, spaces or quotes around it, or a trailing backslash.
+  function normFolder(s) {
+    return ("" + (s || "")).replace(/^\s+|\s+$/g, "").replace(/^"+|"+$/g, "").replace(/\\+$/, "").toLowerCase();
+  }
+  function pathBoxValue() {
+    return (document.getElementById("path").value || "").replace(/^\s+|\s+$/g, "").replace(/^"+|"+$/g, "");
+  }
+  function updateFolderSaveButton() {
+    var b = document.getElementById("save-folder-btn");
+    if (!b) return;
+    var p = null;
+    try { p = getActiveProfile(); } catch (_) {}
+    var show = !!p && p.name !== "Default" && pathBoxValue() !== "" &&
+               normFolder(pathBoxValue()) !== normFolder(p.folder);
+    b.style.display = show ? "" : "none";
+  }
+  function saveFolderToProfile() {
+    clearError();
+    var p = getActiveProfile();
+    if (!p || p.name === "Default") return;
+    p.folder = pathBoxValue();
+    saveProfiles();
+    flashStatus("saved");
+    updateFolderSaveButton();
+  }
+
   function browseFolder() {
     clearError();
     var startPath = wshShell.ExpandEnvironmentStrings("%USERPROFILE%");
@@ -654,6 +691,7 @@
     if (folder != null) {
       document.getElementById("path").value = folder.Self.Path;
       document.getElementById("path").focus();
+      updateFolderSaveButton();
     }
   }
 
@@ -799,6 +837,7 @@
   }
 
   function updateFlagPreview() {
+    updateFolderSaveButton();
     var s = composeFlags();
     var flagsEl = document.getElementById("flag-effective");
     if (flagsEl) flagsEl.innerText = s ? s : "(none — default Claude behavior)";
@@ -888,7 +927,8 @@
     var content = readUtf8(configFile);
     if (!content) return;
     if (/^CLAUDE_FLAGS=.*$/m.test(content)) {
-      content = content.replace(/^CLAUDE_FLAGS=.*$/m, "CLAUDE_FLAGS=" + newFlags);
+      // A function, so $ signs in the flags are written as they are.
+      content = content.replace(/^CLAUDE_FLAGS=.*$/m, function () { return "CLAUDE_FLAGS=" + newFlags; });
     } else {
       var nl = (content.indexOf("\r\n") >= 0) ? "\r\n" : "\n";
       if (content.length && content.charAt(content.length - 1) !== "\n") content += nl;
@@ -978,9 +1018,13 @@
     var chips = [
       ["chip-hebrew",      '--append-system-prompt "respond in Hebrew"'],
       ["chip-effort-high", '--effort high'],
+      ["chip-effort-xhigh", '--effort xhigh'],
+      ["chip-effort-max",  '--effort max'],
       ["chip-concise",     '--append-system-prompt "be concise; keep responses short"'],
       ["chip-stepbystep",  '--append-system-prompt "explain your reasoning step by step"'],
       ["chip-tests",       '--append-system-prompt "always include tests for any code changes"'],
+      ["chip-plan",        '--permission-mode plan'],
+      ["chip-auto",        '--permission-mode auto'],
       ["chip-acceptedits", '--permission-mode acceptEdits'],
       ["chip-readonly",    '--disallowedTools "Edit Write MultiEdit"'],
       ["chip-fallback",    '--fallback-model sonnet'],
@@ -1114,8 +1158,11 @@
     return profilesState.profiles[i];
   }
 
-  function captureDialogToProfile(target) {
-    target.folder      = (document.getElementById("path").value || "").replace(/^\s+|\s+$/g, "");
+  function captureDialogToProfile(target, withFolder) {
+    // A named profile's folder changes only through "Save folder" or "+ New"
+    // (withFolder); the Default profile keeps the folder of its last launch.
+    if (withFolder || target.name === "Default")
+      target.folder    = (document.getElementById("path").value || "").replace(/^\s+|\s+$/g, "");
     // Default profile never persists the model — it always resets to opus on
     // open so the user is never surprised by a stale Sonnet/Haiku choice.
     // Named project profiles remember their model as an explicit per-project choice.
@@ -1219,13 +1266,14 @@
     if (!name) { showError("Profile name cannot be empty."); return; }
     if (findProfile(name) >= 0) { showError("A profile named \"" + name + "\" already exists."); return; }
     var p = defaultProfileObj(name);
-    captureDialogToProfile(p);
+    captureDialogToProfile(p, true);
     profilesState.profiles.push(p);
     profilesState.active = name;
     currentDialogProfile = name;
     populateProfileChips();
     saveProfiles();
     flashStatus("saved");
+    updateFolderSaveButton();
   }
 
   function renameProfile() {
@@ -1239,12 +1287,16 @@
     newName = ("" + newName).replace(/^\s+|\s+$/g, "");
     if (!newName || newName === oldName) return;
     if (findProfile(newName) >= 0) { showError("A profile named \"" + newName + "\" already exists."); return; }
+    // Default saves its folder at launch, a named profile does not: the folder
+    // in the box goes with the new name now, or it would be lost.
+    if (oldName === "Default") profilesState.profiles[idx].folder = pathBoxValue();
     profilesState.profiles[idx].name = newName;
     profilesState.active = newName;
     currentDialogProfile = newName;
     populateProfileChips();
     saveProfiles();
     flashStatus("saved");
+    updateFolderSaveButton();
   }
 
   function deleteProfile() {
@@ -1317,7 +1369,7 @@
   // ---- Voice alerts (Sound alerts) — WSL-routed ------------------------
   // Inline equivalent of the Sound ON/OFF, Regular/Funny and repeat .cmd
   // controls. Kivun's config.json lives inside the WSL distro, so every read
-  // and write goes through `wsl -d Ubuntu`. Findings (wav/CLAUDE.md):
+  // and write goes through `wsl -d <distro>`. Findings (wav/CLAUDE.md):
   // config.json is the single source of truth, re-read on every play (instant
   // apply), and repeat_minutes is capped at 15. Everything is wrapped
   // never-to-throw so a sound action can't break the picker or the launch.
@@ -1424,7 +1476,10 @@
 
   function testSounds() {
     try {
-      var seq = "cd $HOME/.claude/sounds && for a in done permission waiting save; do node voice.js test $a; sleep 2; done";
+      // Each alert by name, no shell loop: what follows `--` passes through the
+      // user's own Linux shell first, which would empty a loop variable.
+      var seq = "cd $HOME/.claude/sounds && node voice.js test done; sleep 2; node voice.js test permission; sleep 2; " +
+                "node voice.js test waiting; sleep 2; node voice.js test save; sleep 2";
       wshShell.Run('wsl.exe -d ' + SND_DISTRO + ' -- sh -c "' + seq + '"', 0, false);  // hidden, no wait
     } catch (e) {}
   }
@@ -1644,7 +1699,10 @@
 
   <div class="option">
     <div class="opt-label"><span class="opt-num">1</span> Type or paste a Windows path:</div>
-    <input type="text" id="path" onkeydown="return onKey(event)" placeholder="C:\Users\you\Documents\MyProject" />
+    <div class="path-row">
+      <input type="text" id="path" onkeydown="return onKey(event)" oninput="updateFolderSaveButton()" onkeyup="updateFolderSaveButton()" placeholder="C:\Users\you\Documents\MyProject" />
+      <button type="button" id="save-folder-btn" style="display:none" onclick="saveFolderToProfile()" title="Make this folder the profile's folder">Save folder</button>
+    </div>
   </div>
 
   <div class="or-sep"><span>OR</span></div>
@@ -1684,9 +1742,13 @@
       <div class="chip-row">
         <button type="button" class="chip" id="chip-hebrew"      title="Asks Claude to reply in Hebrew">+ Respond in Hebrew</button>
         <button type="button" class="chip" id="chip-effort-high" title="--effort high — Claude thinks harder before answering; slower and more thorough">+ High effort</button>
+        <button type="button" class="chip" id="chip-effort-xhigh" title="--effort xhigh — Claude thinks longer still, for harder jobs">+ Extra high effort</button>
+        <button type="button" class="chip" id="chip-effort-max"  title="--effort max — the most thinking, for the hardest jobs; the slowest">+ Max effort</button>
         <button type="button" class="chip" id="chip-concise"     title="Tells Claude to keep replies short and to the point">+ Concise responses</button>
         <button type="button" class="chip" id="chip-stepbystep"  title="Tells Claude to explain its reasoning step by step before any conclusion">+ Step-by-step reasoning</button>
         <button type="button" class="chip" id="chip-tests"       title="Tells Claude to always include tests when writing or changing code">+ Always include tests</button>
+        <button type="button" class="chip" id="chip-plan"        title="--permission-mode plan — Claude reads and writes a plan; it changes nothing until you approve the plan">+ Plan first</button>
+        <button type="button" class="chip" id="chip-auto"        title="--permission-mode auto — Claude works on its own; Claude Code's safety check stops risky actions and asks you about them">+ Auto</button>
         <button type="button" class="chip" id="chip-acceptedits" title="--permission-mode acceptEdits — auto-accept file edits without asking each time (Shift+Tab inside Claude does the same per-session)">+ Auto-accept file edits</button>
         <button type="button" class="chip" id="chip-readonly"    title="Disable Edit/Write/MultiEdit tools — Claude can read and explain code but can't modify files">+ Read-only (no file edits)</button>
         <button type="button" class="chip" id="chip-fallback"    title="--fallback-model sonnet — if Opus is at capacity at launch, auto-switch to Sonnet so the session still starts">+ Don't fail if Opus is busy</button>

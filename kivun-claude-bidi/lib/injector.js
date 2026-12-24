@@ -37,6 +37,20 @@ const RLM = '‏';
 const STRIP_BULLET = process.env.KIVUN_BIDI_STRIP_BULLET === 'on';
 const BULLET_STRIP_RE = /[●•·∗•●]\s*/g;
 
+// The same bullet when Claude Code places it by cursor position: right after a
+// move to a row, or repainted alone. BULLET_STRIP_RE works on lines that start
+// after CR/LF and misses these, so the row's first char is the bullet and Konsole
+// lays the whole Hebrew line out from the left. A space takes the bullet's cell
+// (the text after it is placed by column), unless the row goes on left to right.
+const ROW_MOVE = '\\x1b\\[[0-9;]*[ABEFHfd]';
+const OTHER_CSI = '\\x1b\\[[0-9;:?]*[@CDGIJKLMPSTXZ`abcghlmnqrstu]';
+// Looks past dashes, digits and quotes: a reply can open with a list item.
+const NEUTRAL = '[ \\d\\-\u2013\u2014*\u2022"\'()\\[\\].,:#]';
+const PLACED_BULLET_RE = new RegExp(
+  `(${ROW_MOVE}(?:${OTHER_CSI})*)\u25cf(?=(?:${NEUTRAL}|${OTHER_CSI})*(?:(${ROW_MOVE})|([^]?)))`, 'gu');
+const _placedBullet = (all, before, move, next) =>
+  (move || !next || isHebrew(next.codePointAt(0)) ? `${before} ` : all);
+
 // Strip-incoming bidi controls from the upstream stream so the wrapper has
 // sole authority over directionality. Stripped: U+202A–U+202E (embedding
 // controls LRE/RLE/PDF/LRO/RLO) and U+2066–U+2069 (isolate controls
@@ -251,6 +265,39 @@ function isCsiFinal(cp) {
   return cp >= 0x40 && cp <= 0x7E;
 }
 
+// Net SGR state ("what color is the text now") as a small map, so colors dropped
+// on an RTL row can be put back on the next row. applySgr returns a new map.
+const SGR_SEQ_RE = /^\x1b\[([0-9;:]*)m$/;
+const SGR_ON = { 1: 'bold', 2: 'dim', 3: 'italic', 4: 'under', 5: 'blink', 7: 'inverse', 8: 'hidden', 9: 'strike' };
+const SGR_OFF = { 22: ['bold', 'dim'], 23: ['italic'], 24: ['under'], 25: ['blink'], 27: ['inverse'], 28: ['hidden'],
+  29: ['strike'], 39: ['fg'], 49: ['bg'], 59: ['ulcolor'] };
+function applySgr(state, seq) {
+  const m = SGR_SEQ_RE.exec(seq);
+  if (!m) return state;   // \x1b[>4;2m and friends are not colors
+  let next = Object.assign({}, state);
+  const p = m[1].split(';');
+  for (let i = 0; i < p.length; i++) {
+    const n = parseInt(p[i] || '0', 10);
+    if (n === 0) next = {};
+    else if (n === 38 || n === 48 || n === 58) {
+      const len = p[i].includes(':') ? 1 : (p[i + 1] === '5' ? 3 : 5);
+      next[n === 38 ? 'fg' : n === 48 ? 'bg' : 'ulcolor'] = p.slice(i, i + len).join(';');
+      i += len - 1;
+    } else if (n === 4 && p[i] === '4:0') delete next.under;
+    else if (SGR_ON[n]) next[SGR_ON[n]] = p[i];
+    else if (SGR_OFF[n]) SGR_OFF[n].forEach((k) => delete next[k]);
+    else if ((n >= 30 && n <= 37) || (n >= 90 && n <= 97)) next.fg = p[i];
+    else if ((n >= 40 && n <= 47) || (n >= 100 && n <= 107)) next.bg = p[i];
+  }
+  return next;
+}
+const sgrKey = (state) => Object.keys(state).sort().map((k) => state[k]).join(';');
+
+// Cursor moves that can land on another row (up, down, next/previous line,
+// absolute position). Claude Code repaints with these instead of CR/LF.
+const ROW_MOVE_FINALS = new Set([...'ABEFHfd'].map((c) => c.charCodeAt(0)));
+const ERASE_FINALS = new Set([...'JKX'].map((c) => c.charCodeAt(0)));
+
 class Injector {
   constructor() {
     this.decoder = new StringDecoder('utf8');
@@ -290,6 +337,17 @@ class Injector {
     // Public counter — number of SGR sequences this Injector dropped.
     // Useful for tests + diagnostic output.
     this.flattenedSgrCount = 0;
+    // Colors belong to a ROW, and Claude Code moves between rows with cursor
+    // positioning, without CR/LF. _rowRTL: true / false, or null right after a
+    // move, until the row's first strong char tells. _sgrWanted is the color
+    // state Claude asked for, _sgrScreen the one the terminal was given; when a
+    // row that isn't RTL is written, the first is restored (_restoreSgr).
+    // lineIsRTL above keeps its CR/LF meaning for RLM and run bracketing.
+    this._rowRTL = false;
+    this._sgrWanted = {};
+    this._sgrScreen = {};
+    this._rowInk = false;     // a visible char was already written on the row _rowRTL describes
+    this._navFlush = false;   // re-processing a line-start buffer that moves between rows
     // Public counter — number of cursor-forward CSI sequences replaced
     // with literal spaces on RTL lines (v1.1.13).
     this.cursorForwardReplacedCount = 0;
@@ -337,7 +395,8 @@ class Injector {
   write(chunk) {
     _appendDumpRaw(chunk);
     const raw = typeof chunk === 'string' ? chunk : this.decoder.write(chunk);
-    const text = this._stripIncoming(raw);
+    let text = this._stripIncoming(raw);
+    if (STRIP_BULLET && text.includes('\u25cf')) text = text.replace(PLACED_BULLET_RE, _placedBullet);
     let out = this._process(text);
     out += this._flushAtBoundary(false);
     return out;
@@ -422,7 +481,10 @@ class Injector {
       this.lineStartBuffer += ch;
       const out = this.lineStartBuffer;
       this.lineStartBuffer = '';
-      return out;
+      const restore = this._restoreSgr();
+      for (const seq of out.match(/\x1b\[[0-9;:]*m/g) || []) this._sgrWanted = applySgr(this._sgrWanted, seq);
+      this._sgrScreen = this._sgrWanted;
+      return restore + out;
     }
     this.lineStartBuffer += ch;
     if (this.lineStartBuffer.length > LINE_START_BUFFER_MAX) {
@@ -460,6 +522,9 @@ class Injector {
     // FLATTEN_COLORS_RTL run-flattening on real Hebrew OUTPUT lines is
     // unaffected. See NAV_CURSOR_RE.
     const isNavRedraw = injectRlm && NAV_CURSOR_RE.test(buffered);
+    this._rowRTL = isNavRedraw ? null : injectRlm;
+    this._navFlush = isNavRedraw;
+    this._rowInk = false;
     let buffered_processed = buffered;
     if (injectRlm && STRIP_BULLET) {
       buffered_processed = buffered_processed.replace(BULLET_STRIP_RE, '');
@@ -476,6 +541,7 @@ class Injector {
       out += this._stepAfterLineStart(ch.codePointAt(0), ch);
     }
     this._flushingLineStart = false;
+    this._navFlush = false;
     return out;
   }
 
@@ -490,9 +556,24 @@ class Injector {
         this.inCsi = false;
         const seq = this._csiBuf;
         this._csiBuf = '';
-        if (cp === CP_M && this.lineIsRTL && FLATTEN_COLORS_MODE === 'on') {
-          this.flattenedSgrCount += 1;
-          return '';
+        if (cp === CP_M && FLATTEN_COLORS_MODE === 'on' && SGR_SEQ_RE.test(seq)) {
+          const restore = this._rowRTL === false ? this._restoreSgr() : '';
+          this._sgrWanted = applySgr(this._sgrWanted, seq);
+          if (this._rowRTL === true) {
+            this.flattenedSgrCount += 1;
+            return '';
+          }
+          // Row not known yet: hold the color until the next visible char.
+          if (this._rowRTL === null) return '';
+          this._sgrScreen = this._sgrWanted;
+          return restore + seq;
+        }
+        // Erasing fills with the current background: it has to be Claude's, or the
+        // rest of the line keeps the background of the row written before it.
+        if (ERASE_FINALS.has(cp) && this._sgrWanted.bg !== this._sgrScreen.bg) return this._restoreSgr() + seq;
+        if (ROW_MOVE_FINALS.has(cp)) {
+          if (!this._flushingLineStart || this._navFlush) { this._rowRTL = null; this._rowInk = false; }
+          return this._commitPendingOutside() + seq;   // a run ends with its row
         }
         // v1.1.13: cursor-forward replacement on RTL lines. Claude's TUI
         // uses CSI [NC instead of literal spaces between words; on RTL
@@ -566,7 +647,33 @@ class Injector {
     return out;
   }
 
+  // The sequence that gives the terminal the colors Claude asked for, or '' when
+  // it already has them.
+  _restoreSgr() {
+    if (this._sgrWanted === this._sgrScreen || FLATTEN_COLORS_MODE !== 'on') return '';
+    const want = sgrKey(this._sgrWanted);
+    if (want === sgrKey(this._sgrScreen)) { this._sgrScreen = this._sgrWanted; return ''; }
+    this._sgrScreen = this._sgrWanted;
+    return '\x1b[0' + (want ? ';' + want : '') + 'm';
+  }
+
   _stepText(cp, ch) {
+    if (this._rowRTL === null && isHebrew(cp)) {
+      // The whole row gets the color of its first visible char (the letter
+      // itself, or a mark before it such as the prompt sign), never one left over
+      // from the row written before it.
+      this._rowRTL = true;
+      const restore = this._rowInk ? '' : this._restoreSgr();
+      return restore + this._stepTextRun(cp, ch);
+    }
+    if (this._rowRTL === null && isStrongLTR(cp)) this._rowRTL = false;
+    if (this._rowRTL === true || cp === CP_LF || cp === CP_CR) return this._stepTextRun(cp, ch);
+    if (cp !== CP_SPACE) this._rowInk = true;
+    const restore = this._restoreSgr();
+    return restore + this._stepTextRun(cp, ch);
+  }
+
+  _stepTextRun(cp, ch) {
     if (this.insideRun) {
       return this._stepTextInRun(cp, ch);
     }
@@ -575,7 +682,9 @@ class Injector {
       // Skip RLE prefix on RTL lines when per-run bracketing is off:
       // line-start RLM + UAX #9 handle direction correctly without
       // creating extra attribute boundaries that confuse Konsole.
-      if (this.lineIsRTL && BRACKET_RTL_RUNS === 'off') {
+      // The row counts as well: on a Hebrew row reached by a cursor move, brackets
+      // push the numbers after each run to the wrong place ("6,930 total").
+      if ((this.lineIsRTL || this._rowRTL === true) && BRACKET_RTL_RUNS === 'off') {
         this.runIsBracketed = false;
         return ch;
       }

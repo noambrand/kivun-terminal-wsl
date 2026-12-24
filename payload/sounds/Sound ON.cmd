@@ -1,5 +1,2 @@
 @echo off
-cd /d "%~dp0"
-node voice.js on
-echo.
-pause
+call "%~dp0run-in-ubuntu.cmd" "node voice.js on"

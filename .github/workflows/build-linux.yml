@@ -77,6 +77,11 @@ jobs:
             || (echo "settings.json statusLine command broken"; exit 1)
           ! grep -q 'C:' "$HOME/.local/share/kivun-terminal/settings.json" \
             || (echo "settings.json contains Windows path"; exit 1)
+          grep -q '"lines": 2' "$HOME/.local/share/kivun-terminal/settings.json" \
+            && grep -q '"refreshInterval": 60' "$HOME/.local/share/kivun-terminal/settings.json" \
+            || (echo "settings.json lost lines/refreshInterval"; exit 1)
+          ! grep -qE 'outputStyle|transcriptVerbosity|showToolCalls' "$HOME/.local/share/kivun-terminal/settings.json" \
+            || (echo "settings.json overrides the user's own output style"; exit 1)
 
           # ---- BiDi wrapper deploy assertions (added 2026-04-25) ----
           # v1.1.0+ ships kivun-claude-bidi inside the installer; install.sh
@@ -124,6 +129,7 @@ jobs:
             test/capability.test.js test/rtl-cost-optimizer.test.js \
             test/core-defaults.test.js test/extended-defaults.test.js test/ltr-island-defaults.test.js \
             test/flatten-colors-rtl.test.js test/no-bracket-rtl-runs.test.js test/cursor-forward-rtl.test.js \
+            test/color-rows.test.js test/placed-bullet.test.js \
             test/known-limitations.test.js
 
       - name: Smoke-test wrapper end-to-end against fake claude
@@ -180,7 +186,7 @@ jobs:
             cat "$NOTES_FILE" >> /tmp/release-notes.md
           else
             awk -v ver="$VERSION" '
-              $0 ~ "^## \["ver"\]" { in_section = 1; next }
+              index($0, "## [" ver "]") == 1 { in_section = 1; next }
               /^## \[/ { if (in_section) exit }
               in_section { print }
             ' docs/CHANGELOG.md >> /tmp/release-notes.md
@@ -270,4 +276,5 @@ jobs:
             test/capability.test.js test/rtl-cost-optimizer.test.js \
             test/core-defaults.test.js test/extended-defaults.test.js test/ltr-island-defaults.test.js \
             test/flatten-colors-rtl.test.js test/no-bracket-rtl-runs.test.js test/cursor-forward-rtl.test.js \
+            test/color-rows.test.js test/placed-bullet.test.js \
             test/known-limitations.test.js

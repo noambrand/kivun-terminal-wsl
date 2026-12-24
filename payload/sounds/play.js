@@ -5,7 +5,7 @@
 //
 //   Windows : cscript play.vbs  (Windows Media Player COM, no PowerShell)
 //   macOS   : afplay
-//   Linux   : paplay || aplay   (best effort; see README - WSL audio is a stub)
+//   Linux   : paplay || aplay   (best effort; the Kivun installer adds paplay)
 //
 // Two clip sets live in regular/<name>.wav and funny/<name>.wav. config.json "mode"
 // ("regular" | "funny") picks the set; resolution falls back funny -> regular -> flat
@@ -139,6 +139,34 @@ function logEvent(name, played, ctx) {
   }
 }
 
+// Claude Code sends the idle_prompt notification about a minute after every reply, also when the
+// reply asked nothing and the work goes on by itself, e.g. a background task. True when the last
+// reply in the transcript asks something: a question mark in its text. Unknown (no transcript,
+// unreadable) counts as true, so the clip plays.
+function lastReplyAsks(ctx) {
+  try {
+    const f = ctx.transcript_path;
+    if (!f) return true;
+    const size = fs.statSync(f).size;
+    const take = Math.min(size, 512 * 1024);
+    const buf = Buffer.alloc(take);
+    const fd = fs.openSync(f, 'r');
+    try { fs.readSync(fd, buf, 0, take, size - take); } finally { fs.closeSync(fd); }
+    const lines = buf.toString('utf8').split('\n');
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let e;
+      try { e = JSON.parse(lines[i]); } catch (_) { continue; }
+      if (!e || e.type !== 'assistant' || !e.message || !Array.isArray(e.message.content)) continue;
+      const text = e.message.content.filter((p) => p && p.type === 'text' && typeof p.text === 'string')
+        .map((p) => p.text).join('\n');
+      if (text.trim()) return /[?？؟]/.test(text); // ? and its full-width and Arabic forms
+    }
+    return true;
+  } catch (_) {
+    return true;
+  }
+}
+
 function main() {
   if (process.argv.length < 3) return;
   let name = process.argv[2];
@@ -151,6 +179,10 @@ function main() {
   if (name === 'permission' &&
       (ctx.tool_name === 'AskUserQuestion' || ctx.tool_name === 'ExitPlanMode')) {
     name = 'waiting';
+  }
+  if (name === 'waiting' && ctx.hook_event_name === 'Notification' &&
+      ctx.notification_type === 'idle_prompt' && !lastReplyAsks(ctx)) {
+    return logEvent(name, '(no question in the last reply - not played)', ctx);
   }
   const wav = resolve(name);
   if (!wav) return logEvent(name, '(no matching clip)', ctx);
@@ -169,4 +201,5 @@ if (require.main === module) {
   }
 }
 // `clip` kept as an alias of resolve for callers (reminder.js).
-module.exports = { play, resolve, clip: resolve, mode, enabled };
+// hookContext and lastReplyAsks let reminder.js follow the same rule as main().
+module.exports = { play, resolve, clip: resolve, mode, enabled, hookContext, lastReplyAsks };

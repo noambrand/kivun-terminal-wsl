@@ -27,6 +27,17 @@ on:
       - 'payload/kivun-diagnostics.cmd'
       - 'offline/offline-install.cmd'
       - 'tools/check-batch-blocks.js'
+      - 'payload/statusline.mjs'
+      - 'payload/configure-statusline.js'
+      - 'payload/config.txt'
+      - 'payload/languages.sh'
+      - 'payload/kivun-apply-color.sh'
+      - 'payload/webview-shim.js'
+      - 'payload/folder-picker.html'
+      - 'payload/sounds/**'
+      - 'linux/install.sh'
+      - 'linux/kivun-launch.sh'
+      - 'tools/test-*'
       - 'payload/kivun-fix-display.cmd'
       - 'launcher/**'
       - 'sign-and-release.cmd'
@@ -49,6 +60,17 @@ on:
       - 'payload/kivun-diagnostics.cmd'
       - 'offline/offline-install.cmd'
       - 'tools/check-batch-blocks.js'
+      - 'payload/statusline.mjs'
+      - 'payload/configure-statusline.js'
+      - 'payload/config.txt'
+      - 'payload/languages.sh'
+      - 'payload/kivun-apply-color.sh'
+      - 'payload/webview-shim.js'
+      - 'payload/folder-picker.html'
+      - 'payload/sounds/**'
+      - 'linux/install.sh'
+      - 'linux/kivun-launch.sh'
+      - 'tools/test-*'
       - 'launcher/**'
       - 'sign-and-release.cmd'
       - '.github/workflows/build-windows.yml'
@@ -81,7 +103,7 @@ jobs:
   # -------------------------------------------------------------------------
   static-lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -118,6 +140,92 @@ jobs:
         # after it stops the script with ". was unexpected at this time."
         run: node tools/check-batch-blocks.js
 
+      - name: Run the voice-alert, status line, flag and picker tests
+        run: |
+          set -eu
+          # Each one works in a throwaway home folder: no WSL, no Konsole, no
+          # Claude, no sound.
+          node tools/test-sounds.js
+          node tools/test-statusline.js
+          node tools/test-picker.js
+          bash tools/test-launch-flags.sh
+
+      - name: Verify v1.11.0 voice-alert invariants (audio player, double-click files)
+        run: |
+          set -eu
+          NSI=installer/Kivun_Terminal_Setup.nsi
+          RUN=payload/sounds/run-in-ubuntu.cmd
+          # Ubuntu's WSL image has no audio player, so both installers add one. Its own
+          # apt call: one unknown package name aborts the whole apt-get command.
+          grep -qE '^[[:space:]]*nsExec::Exec .*apt-get install -y -qq pulseaudio-utils >> ' "$NSI" \
+            || { echo "FAIL: $NSI does not install pulseaudio-utils in its own step - the alerts are silent on a clean machine"; exit 1; }
+          grep -qE '^[[:space:]]*apt\|dnf\|zypper\) install_pkgs pulseaudio-utils' linux/install.sh \
+            || { echo "FAIL: linux/install.sh does not install an audio player"; exit 1; }
+          # The double-click files act on the sounds inside Ubuntu, in the distro and as
+          # the user Kivun runs with - never with a Windows Node on the Windows copy.
+          grep -q 'kivun-detect-distro.cmd' "$RUN" && grep -q '^wsl -d %DISTRO% %USERFLAG% -- sh -c ' "$RUN" \
+            || { echo "FAIL: $RUN does not run in the detected distro"; exit 1; }
+          for f in payload/sounds/*.cmd; do
+            if [ "$f" = "$RUN" ]; then continue; fi
+            grep -q '^call "%~dp0run-in-ubuntu.cmd" "' "$f" \
+              || { echo "FAIL: $f does not go through run-in-ubuntu.cmd"; exit 1; }
+            if grep -qE '^[[:space:]]*node ' "$f"; then echo "FAIL: $f runs node in Windows"; exit 1; fi
+          done
+          echo "PASS: voice-alert invariants intact"
+
+      - name: Verify v1.11.0 status line, colors and Konsole profile
+        run: |
+          set -eu
+          grep -qE '^    "refreshInterval": 60$' payload/kivun-launch.sh \
+            || { echo "FAIL: the per-session settings file lost refreshInterval (countdowns freeze while idle)"; exit 1; }
+          grep -qE '^    refreshInterval: 60$' payload/configure-statusline.js \
+            || { echo "FAIL: configure-statusline.js lost refreshInterval"; exit 1; }
+          for f in payload/kivun-launch.sh linux/kivun-launch.sh; do
+            grep -qE '^kivun_fit_theme$' "$f" \
+              || { echo "FAIL: $f no longer fits Claude's theme to the background"; exit 1; }
+            grep -qE '^HighlightScrolledLines=false$' "$f" \
+              || { echo "FAIL: $f profile shows the scrolled-lines bar again"; exit 1; }
+          done
+          # Yellow and grey text: one pair of values for light and one for dark
+          # backgrounds, the same in the three scripts that write the color scheme.
+          want=$(grep -E '^ +KIVUN_YELLOW_RGB=' payload/kivun-launch.sh | sed 's/^ *//')
+          [ "$(printf '%s\n' "$want" | grep -c KIVUN_GREY_RGB=)" -eq 2 ] \
+            || { echo "FAIL: payload/kivun-launch.sh does not set yellow and grey for light and for dark backgrounds"; exit 1; }
+          for f in payload/kivun-launch.sh payload/kivun-apply-color.sh linux/kivun-launch.sh; do
+            [ "$(grep -E '^ +KIVUN_YELLOW_RGB=' "$f" | sed 's/^ *//')" = "$want" ] \
+              || { echo "FAIL: $f sets other yellow and grey values than payload/kivun-launch.sh"; exit 1; }
+            grep -q '^Color=\$KIVUN_YELLOW_RGB$' "$f" && grep -q '^Color=\$KIVUN_GREY_RGB$' "$f" \
+              || { echo "FAIL: $f color scheme does not use the readable yellow and grey"; exit 1; }
+          done
+          # With Windows Terminal's markers in the environment, Claude Code reorders
+          # right-to-left text itself and Konsole orders it a second time.
+          grep -qE '^unset WT_SESSION WT_PROFILE_ID$' payload/kivun-launch.sh \
+            || { echo "FAIL: payload/kivun-launch.sh keeps WT_SESSION - right-to-left lines come out backwards"; exit 1; }
+          echo "PASS: status line, colors and Konsole profile invariants intact"
+
+      - name: Verify v1.11.0 Claude flags reach Claude whole
+        run: |
+          set -eu
+          BAT=payload/kivun-terminal.bat
+          # The flags of config.txt may hold quotes and ( ) & |. cmd must never expand
+          # them with percent signs; they travel to Linux in an environment variable.
+          [ "$(tr -d '\r' < "$BAT" | grep -cE '^ +if "%%a"=="CLAUDE_FLAGS" +set "KIVUN_CLAUDE_FLAGS=%%b"$')" -eq 2 ] \
+            || { echo "FAIL: $BAT does not read CLAUDE_FLAGS into KIVUN_CLAUDE_FLAGS in both places"; exit 1; }
+          if tr -d '\r' < "$BAT" | grep -n '%KIVUN_CLAUDE_FLAGS'; then
+            echo "FAIL: $BAT expands the flags with percent signs (a quote or bracket in them breaks the line)"; exit 1
+          fi
+          if tr -d '\r' < "$BAT" | grep -n 'tokens=1,2 delims=='; then
+            echo "FAIL: $BAT cuts a config value at its second ="; exit 1
+          fi
+          grep -q 'set "WSLENV=%WSLENV%:KIVUN_CLAUDE_FLAGS"' "$BAT" \
+            || { echo "FAIL: $BAT does not hand KIVUN_CLAUDE_FLAGS to WSL"; exit 1; }
+          grep -qE '^CLAUDE_FLAGS="\$\{KIVUN_CLAUDE_FLAGS:-\} \$\{8:-\}"' payload/kivun-launch.sh \
+            && grep -qE '^EXTRA_FLAGS="\$\{KIVUN_CLAUDE_FLAGS:-\} \$\{3:-\}"' payload/kivun-direct.sh \
+            || { echo "FAIL: a launcher script does not read KIVUN_CLAUDE_FLAGS"; exit 1; }
+          grep -q 'low | medium | high | xhigh | max' payload/config.txt \
+            || { echo "FAIL: payload/config.txt lists old effort levels"; exit 1; }
+          echo "PASS: flags reach Claude whole"
+
       - name: Verify Windows scripts look up programs on PATH only
         run: |
           set -eu
@@ -130,7 +238,7 @@ jobs:
           fail=0
           for f in payload/kivun-terminal.bat payload/kivun-detect-distro.cmd \
                    payload/kivun-apply-color.cmd payload/kivun-diagnostics.cmd \
-                   offline/offline-install.cmd; do
+                   payload/sounds/run-in-ubuntu.cmd offline/offline-install.cmd; do
             first=$(tr -d '\r' < "$f" \
               | grep -v -i -E '^[[:space:]]*(@echo off|rem|rem[[:space:]].*|setlocal.*)?[[:space:]]*$' \
               | head -1)
@@ -959,6 +1067,21 @@ jobs:
             || { echo "FAIL: verify-downloads-badge.yml would pick a draft as the latest release"; exit 1; }
           echo "PASS: releases stay drafts until sign-and-release.cmd signs, uploads and publishes"
 
+      - name: Verify the release notes find the CHANGELOG section of this version
+        run: |
+          set -eu
+          # A pattern with "\[" inside an awk string never matches in GNU awk (the
+          # Windows build), so v1.10.1 was published with an empty "What's new".
+          # index() compares plain text in every awk.
+          for wf in .github/workflows/build-windows.yml .github/workflows/build-linux.yml; do
+            grep -qF 'index($0, "## [" ver "]") == 1 { in_section = 1; next }' "$wf" \
+              || { echo "FAIL: $wf does not look the CHANGELOG section up as plain text"; exit 1; }
+          done
+          VER=$(tr -d '[:space:]' < VERSION)
+          [ -f "docs/RELEASE_NOTES_$VER.md" ] || grep -qF "## [$VER]" docs/CHANGELOG.md \
+            || { echo "FAIL: docs/CHANGELOG.md has no section for $VER"; exit 1; }
+          echo "PASS: release notes of $VER come from docs/CHANGELOG.md"
+
       - name: Verify v1.5.10 no-fork Konsole window-survival invariants
         run: |
           set -eu
@@ -1135,7 +1258,7 @@ jobs:
   # -------------------------------------------------------------------------
   test-no-program-lookup-in-project-folder:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -1202,6 +1325,11 @@ jobs:
           grep -q 'WORK_DIR unreachable' "$T/lad/Kivun-WSL/LAUNCH_LOG.txt" \
             || { echo "FAIL: launcher did not reach its normal folder check"; exit 1; }
           echo "PASS: every program came from PATH; none from the project folder"
+
+      # Its kivun-terminal.bat part needs cmd.exe, so it runs here too.
+      - name: Verify the launcher hands quoted flags to WSL whole
+        shell: bash
+        run: bash tools/test-launch-flags.sh
 
   # -------------------------------------------------------------------------
   # Job 2 — Run the .bat against real WSL+Ubuntu and validate LAUNCH_LOG.

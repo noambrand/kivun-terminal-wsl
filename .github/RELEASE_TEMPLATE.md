@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://github.com/noambrand/kivun-terminal-wsl/releases/download/TAG_PLACEHOLDER/Kivun_Terminal_v1.4.13.gif" width="700" alt="Kivun Terminal demo — Hebrew RTL Claude Code session">
+  <img src="https://github.com/noambrand/kivun-terminal-wsl/releases/download/TAG_PLACEHOLDER/kivun-demo.gif" width="700" alt="Kivun Terminal demo: a Hebrew request, Claude's answer and a question box, right to left, with the status line below">
 </p>
 
 # Kivun Terminal — Claude Code with real right‑to‑left (Hebrew / Arabic) support
@@ -14,7 +14,7 @@ Run **Claude Code** in a terminal that shows **Hebrew, Arabic, Persian, Urdu** a
 
 Launch **Kivun Terminal** from your desktop and start chatting with Claude. 🎉
 
-> 📹 Prefer to watch first? **[Play the demo video (MP4)](https://github.com/noambrand/kivun-terminal-wsl/releases/download/TAG_PLACEHOLDER/Kivun_Terminal_v1.4.13.mp4)**
+> 📹 Prefer to watch first? **[Play the demo video (MP4)](https://github.com/noambrand/kivun-terminal-wsl/releases/download/TAG_PLACEHOLDER/kivun-demo.mp4)**
 
 > 🔏 **Digitally signed** by its verified publisher. A brand-new signature still needs to build reputation with Microsoft SmartScreen, so for a short while you may see *"Windows protected your PC"* (click **More info**, then **Run anyway**); this fades as more people install.
 

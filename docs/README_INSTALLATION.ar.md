@@ -58,7 +58,7 @@ wsl --status
 
 تلات طرق:
 
-- **Desktop shortcut** — اضغط دبل-كليك على `Kivun Terminal`. بيفتح dialog لاختيار مجلّد: اكتب/الصق Windows path أو تصفّح الشجرة، وبعدين اضغط **Launch Kivun Terminal**. الإلغاء بيرجع لـ `%USERPROFILE%`. نفس الـ dialog فيه زر **Edit Default Flags** بيفتح `config.txt` للتعديل.
+- **Desktop shortcut** — اضغط دبل-كليك على `Kivun Terminal`. بيفتح dialog لاختيار مجلّد: اكتب/الصق Windows path أو تصفّح الشجرة، وبعدين اضغط **Launch Kivun Terminal**. الإلغاء بيرجع لـ `%USERPROFILE%`. نفس الـ dialog فيه زر **Open config.txt (advanced)** بيفتح `config.txt` للتعديل.
 - **كبسة يمين على مجلّد** — اختار *Open with Kivun Terminal* (إذا فعّلت هاد الكومبوننت). بيفتح بهداك المجلّد.
 - **من CMD** — `"%LOCALAPPDATA%\Kivun-WSL\kivun-terminal.bat" "C:\path\to\project"`.
 
@@ -69,15 +69,21 @@ wsl --status
 عدّل `%LOCALAPPDATA%\Kivun-WSL\config.txt`:
 
 ```ini
-CLAUDE_FLAGS=                  # فلاغات مفصولة بمسافة بتنضاف لكل تشغيل لـ claude؛ مثلاً --model opus --continue
-FOLDER_PICKER=true             # عرض dialog البيكر من اختصار الدسكتوب؛ false بيتخطّاه ويفتح بـ %USERPROFILE%
-PRIMARY_LANGUAGE=arabic        # أو hebrew, persian, urdu, pashto, kurdish, dari, uyghur, sindhi, azerbaijani
-RESPONSE_LANGUAGE=arabic       # بتحكّم بـ --append-system-prompt اللي بنبعت لـ Claude
-TEXT_DIRECTION=rtl             # rtl = العربي/العبري بيلتزق بحافة اليمين؛ ltr = افتراضي
-AUTO_INSTALL_CLAUDE=true       # تثبيت Claude Code تلقائياً بأول تشغيل إذا مش موجود
+# فلاغات مفصولة بمسافة بتنضاف لكل تشغيل لـ claude؛ مثلاً --model opus --continue
+CLAUDE_FLAGS=
+# عرض dialog البيكر من اختصار الدسكتوب؛ false بيتخطّاه ويفتح بـ %USERPROFILE%
+FOLDER_PICKER=true
+# أو hebrew, persian, urdu, pashto, kurdish, dari, uyghur, sindhi, azerbaijani
+PRIMARY_LANGUAGE=arabic
+# بتحكّم بـ --append-system-prompt اللي بنبعت لـ Claude
+RESPONSE_LANGUAGE=arabic
+# rtl = العربي/العبري بيلتزق بحافة اليمين؛ ltr = افتراضي
+TEXT_DIRECTION=rtl
+# تثبيت Claude Code تلقائياً بأول تشغيل إذا مش موجود
+AUTO_INSTALL_CLAUDE=true
 ```
 
-قائمة المرجع الكاملة (~٢٥ فلاغ مدعوم من `claude --help`) موجودة بآخر `config.txt`.
+قائمة المرجع الكاملة (~٢٥ فلاغ مدعوم من `claude --help`) موجودة بأول `config.txt`.
 
 احفظ، وبعدين سكّر وافتح Kivun Terminal من جديد عشان التغييرات تشتغل.
 

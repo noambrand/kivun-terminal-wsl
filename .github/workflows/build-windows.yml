@@ -100,9 +100,9 @@ jobs:
           # page so a user whose install FAILED (and therefore has no Start Menu
           # shortcut) can still grab it, run it, and email us the report.
           cp payload/kivun-diagnostics.cmd release-assets/
-          MP4="Kivun_Terminal_v1.4.13.mp4"
-          GIF="Kivun_Terminal_v1.4.13.gif"
-          [ -f "assets/Kivun Terminal_v1.4.13.mp4" ] && cp "assets/Kivun Terminal_v1.4.13.mp4" "release-assets/$MP4"
+          MP4="kivun-demo.mp4"
+          GIF="kivun-demo.gif"
+          [ -f "assets/$MP4" ] && cp "assets/$MP4" "release-assets/$MP4"
           [ -f "assets/$GIF" ] && cp "assets/$GIF" "release-assets/$GIF"
           if [ ! -f "release-assets/$MP4" ] || [ ! -f "release-assets/$GIF" ]; then
             echo "Demo media not in repo — carrying forward from a previous release..."
@@ -137,7 +137,7 @@ jobs:
             cat "$NOTES_FILE" >> /tmp/release-notes.md
           else
             awk -v ver="$VERSION" '
-              $0 ~ "^## \["ver"\]" { in_section = 1; next }
+              index($0, "## [" ver "]") == 1 { in_section = 1; next }
               /^## \[/ { if (in_section) exit }
               in_section { print }
             ' docs/CHANGELOG.md >> /tmp/release-notes.md
@@ -168,8 +168,8 @@ jobs:
         with:
           files: |
             release-assets/Kivun_Terminal_Setup.exe
-            release-assets/Kivun_Terminal_v1.4.13.mp4
-            release-assets/Kivun_Terminal_v1.4.13.gif
+            release-assets/kivun-demo.mp4
+            release-assets/kivun-demo.gif
             release-assets/kivun-diagnostics.cmd
           body_path: /tmp/release-notes.md
           draft: true
