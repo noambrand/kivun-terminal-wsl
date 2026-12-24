@@ -6,6 +6,8 @@
 
 Run **Claude Code** in a terminal that shows **Hebrew, Arabic, Persian, Urdu** and other right‑to‑left languages correctly — on **Windows** (via WSL) and **Linux**.
 
+> **For most people, start with [Launchpad](https://github.com/noambrand/Launchpad-CLI)**, our main product: one installer for Windows or Mac, no WSL, no administrator rights, and on Windows Claude's Hebrew, Arabic and Persian replies read right to left. Choose Kivun when the whole screen has to be right to left, or on a Linux desktop.
+
 ## ⬇️ Install on Windows — 3 steps
 
 1. Download **`Kivun_Terminal_Setup.exe`** below.

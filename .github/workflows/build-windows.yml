@@ -122,6 +122,8 @@ jobs:
       # Welcoming, non-technical notes: the template (demo GIF + plain install
       # steps + first-timer help) is REQUIRED, then we append the plain-English
       # "what's new" (docs/RELEASE_NOTES_<ver>.md if present, else the CHANGELOG).
+      # Written to the workspace, not /tmp: on this Windows runner bash's /tmp is not
+      # the /tmp the release action reads, so the draft was created blank (v1.10.1).
       - name: Build welcoming release notes
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -130,19 +132,19 @@ jobs:
           if [ ! -f .github/RELEASE_TEMPLATE.md ]; then
             echo "::error::.github/RELEASE_TEMPLATE.md missing — release notes must be welcoming to first-time visitors."; exit 1
           fi
-          sed "s/TAG_PLACEHOLDER/${TAG}/g" .github/RELEASE_TEMPLATE.md > /tmp/release-notes.md
-          printf '\n## What'"'"'s new in %s\n\n' "$TAG" >> /tmp/release-notes.md
+          sed "s/TAG_PLACEHOLDER/${TAG}/g" .github/RELEASE_TEMPLATE.md > release-notes.md
+          printf '\n## What'"'"'s new in %s\n\n' "$TAG" >> release-notes.md
           NOTES_FILE="docs/RELEASE_NOTES_${VERSION}.md"
           if [ -f "$NOTES_FILE" ]; then
-            cat "$NOTES_FILE" >> /tmp/release-notes.md
+            cat "$NOTES_FILE" >> release-notes.md
           else
             awk -v ver="$VERSION" '
               index($0, "## [" ver "]") == 1 { in_section = 1; next }
               /^## \[/ { if (in_section) exit }
               in_section { print }
-            ' docs/CHANGELOG.md >> /tmp/release-notes.md
+            ' docs/CHANGELOG.md >> release-notes.md
           fi
-          echo "----- /tmp/release-notes.md -----"; cat /tmp/release-notes.md; echo "----- end -----"
+          echo "----- release-notes.md -----"; cat release-notes.md; echo "----- end -----"
 
       # The release is created as a DRAFT (draft: true below) and stays one
       # until sign-and-release.cmd on Noam's PC has signed and verified the
@@ -171,6 +173,6 @@ jobs:
             release-assets/kivun-demo.mp4
             release-assets/kivun-demo.gif
             release-assets/kivun-diagnostics.cmd
-          body_path: /tmp/release-notes.md
+          body_path: release-notes.md
           draft: true
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}
