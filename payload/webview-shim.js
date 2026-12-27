@@ -159,17 +159,20 @@
   function checkSize() {
     sizeCheckQueued = false;
     if (sizeChecked || !lastSize) return;
-    var got = window.innerHeight || 0;
+    var got = window.innerWidth || 0;   // the width: the picker asks for the same one every time, the height changes while the page settles
     if (got <= 0) return;   // not laid out yet: the next resizeTo checks again
     sizeChecked = true;
     var r = window.devicePixelRatio || 1;
-    if (r > 1.05 && got < lastSize.h * 0.95 && Math.abs(got * r - lastSize.h) <= lastSize.h * 0.05) {
+    if (r > 1.05 && got < lastSize.w * 0.95 && Math.abs(got * r - lastSize.w) <= lastSize.w * 0.05) {
       sizeFactor = r;
       window.resizeTo(lastSize.w, lastSize.h);
     }
   }
+  // The host adds the title bar and the edges to this height (38 px): without room for them the window's bottom, with
+  // the Launch button, went behind the taskbar on a small screen.
+  function inScreen(h) { return window.screen && window.screen.availHeight ? Math.min(h, window.screen.availHeight - 40) : h; }
   window.resizeTo = function (w, h) {
-    lastSize = { w: w | 0, h: h | 0 };
+    lastSize = { w: w | 0, h: inScreen(h | 0) };
     try { host().SizeAndCenter(Math.round(lastSize.w * sizeFactor), Math.round(lastSize.h * sizeFactor)); } catch (e) {}
     if (!sizeChecked && !sizeCheckQueued) {
       sizeCheckQueued = true;

@@ -21,33 +21,26 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-<title>Kivun Terminal - Pick Folder</title>
+<title>Kivun Terminal</title>
 <style>
   html, body { height: 100%; }
+  /* The scroll bar's strip (15 px) is always kept free, inside the right margin: a bar that comes and goes would change the
+     page's width, wrap a row and so keep itself alive */
+  html { scrollbar-gutter: stable; }
   body {
     font-family: "Segoe UI", "Segoe UI Variable", Arial, sans-serif;
     font-size: 16px;
     margin: 0;
-    padding: 20px 32px;
+    padding: 14px 17px 6px 32px;
     background: #f3f3f3;
     color: #1c1c1c;
     box-sizing: border-box;
   }
-  h1 { font-size: 22px; font-weight: 600; margin: 0 0 8px 0; }
-  .hint { font-size: 14px; color: #404040; margin: 0 0 16px 0; line-height: 1.5; }
-  .hint code, .hint kbd {
-    font-family: "Consolas", "Cascadia Mono", monospace;
-    font-size: 13px;
-    background: #e8e8e8;
-    padding: 2px 7px;
-    border-radius: 3px;
-  }
-
   .option {
     background: #fff;
     border: 1px solid #d4d4d4;
     border-radius: 6px;
-    padding: 14px 18px;
+    padding: 10px 18px;
     margin-bottom: 4px;
   }
   .opt-label {
@@ -58,6 +51,8 @@
     align-items: center;
     gap: 10px;
   }
+  /* Why the step is there */
+  .opt-label .why { font-weight: 400; font-size: 14px; color: #5a5a5a; }
   .opt-num {
     display: inline-block;
     width: 24px; height: 24px; line-height: 24px;
@@ -66,18 +61,6 @@
     border-radius: 50%;
     font-size: 13px; font-weight: 700;
     flex-shrink: 0;
-  }
-
-  .or-sep { text-align: center; margin: 8px 0; position: relative; }
-  .or-sep:before {
-    content: ""; position: absolute; top: 50%; left: 0; right: 0;
-    border-top: 1px solid #cfcfcf; z-index: 0;
-  }
-  .or-sep span {
-    position: relative; display: inline-block; padding: 0 16px;
-    background: #f3f3f3; color: #606060;
-    font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
-    z-index: 1;
   }
 
   input[type=text] {
@@ -124,8 +107,9 @@
   }
   button.primary:hover { background: #1186e0; border-color: #00467a; }
   button.primary:active { background: #005a9e; }
-  button.browse { min-width: 220px; font-weight: 600; }
+  button.browse { font-weight: 600; }
   button.config { min-width: 180px; font-size: 12px; }
+  .config-row { margin-top: 12px; padding: 0 4px; }
   button.cancel { min-width: 100px; }
   button.ok { min-width: 240px; font-size: 15px; }
 
@@ -143,8 +127,8 @@
     background: transparent;
     border: 1px dashed #c0c0c0;
     border-radius: 6px;
-    padding: 10px 14px;
-    margin: 12px 0 0 0;
+    padding: 8px 14px;
+    margin: 8px 0 0 0;
     font-size: 14px;
     font-weight: 600;
     color: #404040;
@@ -152,12 +136,7 @@
     text-align: left;
   }
   .advanced-toggle:hover { background: #ececec; border-color: #a8a8a8; color: #1c1c1c; }
-  .advanced-toggle .arrow {
-    display: inline-block;
-    width: 12px;
-    transition: transform 0.15s ease;
-  }
-  .advanced-toggle.open .arrow { transform: rotate(90deg); }
+  .advanced-toggle .arrow { display: inline-block; width: 12px; }
   .advanced-toggle .sub { font-weight: 400; color: #707070; font-size: 12px; }
   .advanced-body { display: none; margin-top: 4px; }
   .advanced-body.open { display: block; }
@@ -166,9 +145,8 @@
   .flag-grid {
     display: grid;
     grid-template-columns: 130px 1fr;
-    gap: 8px 14px;
+    gap: 6px 14px;
     align-items: start;
-    margin-top: 4px;
   }
   .flag-grid > .lbl {
     font-weight: 600;
@@ -258,30 +236,35 @@
     margin-right: 8px;
   }
 
+  /* Launch and an error stay at the bottom of the window; the page scrolls above them */
+  .launch-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 10px -17px 0 -32px;
+    padding: 0 17px 12px 32px;
+    background: #f3f3f3;
+  }
   .actions {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-top: 14px;
-    padding-top: 12px;
+    gap: 16px;
+    padding-top: 10px;
     border-top: 1px solid #d8d8d8;
   }
-  .actions .right { display: flex; gap: 10px; }
-  .err {
-    color: #b00020;
-    font-size: 13px;
-    min-height: 16px;
-    margin: 6px 0 0 0;
-    font-weight: 500;
-  }
+  .actions .right { display: flex; gap: 10px; margin-left: auto; }
+  .save-hint { font-size: 13px; color: #5a5a5a; }
+  .err { color: #b00020; font-size: 13px; font-weight: 500; flex: 1; margin: 0; }
+  .err:empty { display: none; }
+  .err:not(:empty) + .save-hint { display: none; }
 
   /* Update-available banner (hidden until a newer release is detected) */
   .update-banner {
     display: none;
     align-items: center;
     gap: 12px;
-    padding: 10px 14px;
-    margin: 0 0 12px 0;
+    padding: 5px 14px;
+    margin: 0 0 8px 0;
     border-radius: 6px;
     background: #fff8dc;
     border: 1px solid #f0c060;
@@ -289,7 +272,7 @@
     font-size: 14px;
   }
   .update-banner .text { flex: 1; }
-  .update-banner button { min-width: 0; }
+  .update-banner button { min-width: 0; padding: 5px 12px; font-size: 13px; }
   .update-banner button.dismiss {
     padding: 4px 10px;
     background: transparent;
@@ -301,17 +284,7 @@
 
   /* Profile bar (v1.4.0; chip-button refactor in v1.4.1 — HTA's <select>
      onchange is unreliable per project memory; chip onclick fires reliably) */
-  .profile-bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    background: #ffffff;
-    border: 1px solid #cfd8dc;
-    border-radius: 6px;
-    padding: 9px 14px;
-    margin-bottom: 14px;
-  }
+  .profile-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
   .profile-bar .lbl {
     font-size: 13px;
     font-weight: 600;
@@ -322,10 +295,13 @@
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
-    flex: 1;
+    flex: 1 1 0;
     min-width: 200px;
   }
   .profile-chip-row button.profile-chip {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     padding: 5px 12px;
     font-size: 12px;
     font-family: "Segoe UI", Arial, sans-serif;
@@ -350,18 +326,11 @@
   .profile-chip-row button.profile-chip.active:hover {
     background: #1186e0;
   }
-  .profile-bar > button {
-    padding: 5px 10px;
-    font-size: 12px;
-    min-width: 0;
-  }
-  .profile-bar .status {
-    font-size: 11px;
-    color: #707070;
-    margin-left: 4px;
-    min-width: 80px;
-  }
-  .profile-bar .status.saved { color: #2e7d32; }
+  .profile-actions { display: flex; gap: 6px; }
+  .profile-actions button { padding: 5px 10px; font-size: 12px; min-width: 0; }
+  /* At the right end of the first title, so it takes no room from the tags */
+  #profile-status { margin-left: auto; font-size: 12px; font-weight: 400; color: #707070; white-space: nowrap; }
+  #profile-status.saved { color: #2e7d32; }
 
   /* Mask-toggle "eye" button on the env-vars textarea */
   .env-row { position: relative; }
@@ -420,11 +389,17 @@
         h = Math.min(document.body.scrollHeight + 60, availH - 60);
         if (h < 690) h = 690;
       } else {
-        // Collapsed: fixed compact height. scrollHeight in HTA is not
-        // always reliable when content is display:none, so we hardcode
-        // instead of measuring. Sized to fit the optional update-banner
-        // without triggering scrollbars.
+        // Collapsed: as tall as the page down to the Launch button, which is held at the window's
+        // bottom edge and so let go while measuring. 690 only when it can't be measured.
         h = 690;
+        var launchBtn = document.getElementById("launch-btn");
+        var dock = document.getElementById("launch-dock");
+        if (launchBtn && launchBtn.getBoundingClientRect) {
+          if (dock) dock.style.position = "static";
+          var scrolled = window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0;
+          h = Math.min(Math.ceil(launchBtn.getBoundingClientRect().bottom + scrolled + 28), availH - 60);
+          if (dock) dock.style.position = "";
+        }
       }
       window.resizeTo(w, h);
       // Center the dialog so the bottom (Launch button + actions) stays
@@ -436,6 +411,16 @@
       window.moveTo(x, y);
     } catch (e) {}
   }
+
+  // At 125% or 150% the page is laid out narrower until the window gets its real width, so the tags' lines and
+  // the height measured before that are wrong: fit again whenever the width changes.
+  var fittedWidth = 0;
+  window.onresize = function () {
+    var w = window.innerWidth || 0;
+    if (!w || w === fittedWidth) return;
+    fittedWidth = w;
+    try { fitSavedRow(); autoSizeToContent(); } catch (e) {}
+  };
 
   var wshShell = new ActiveXObject("WScript.Shell");
   var fso = new ActiveXObject("Scripting.FileSystemObject");
@@ -808,24 +793,26 @@
     }
   }
 
+  var soundAsked = false;
   function toggleAdvanced() {
     var body = document.getElementById("advanced-body");
     var isOpen = body && body.className.indexOf("open") >= 0;
     setAdvancedOpen(!isOpen);
     try { autoSizeToContent(); } catch (e) {}
+    // The sound settings live in Ubuntu: read on the first opening, once the page has drawn.
+    if (!isOpen && !soundAsked) {
+      soundAsked = true;
+      try { window.setTimeout(initSoundControls, 140); } catch (e) {}
+    }
   }
 
   // Auto-expand Advanced if any field inside has non-default content,
   // so users restoring a profile with custom flags/cmds/envs can see them.
   function autoExpandAdvancedIfDirty() {
     var custom = (document.getElementById("flag-custom") || {value: ""}).value;
-    var conv = getRadioValue("flag-conv");
-    var model = getRadioValue("flag-model");
     var startup = (document.getElementById("startup-cmds") || {value: ""}).value;
     var envv = (document.getElementById("env-vars") || {value: ""}).value;
     var dirty = (custom && custom.replace(/\s/g, "")) ||
-                conv ||
-                (model && model !== "opus") ||
                 (startup && startup.replace(/\s/g, "")) ||
                 (envv && envv.replace(/\s/g, ""));
     if (dirty) setAdvancedOpen(true);
@@ -1137,7 +1124,7 @@
       var json = JSON.stringify(profilesState, null, 2);
       writeUtf8NoBom(profilesFile, json);
     } catch (e) {
-      try { showError("Could not save profiles: " + (e.message || e.description || e)); } catch (_) {}
+      try { showError("Could not save your projects: " + (e.message || e.description || e)); } catch (_) {}
     }
   }
 
@@ -1215,11 +1202,26 @@
       var isActive = (name === profilesState.active);
       var nameEsc = escapeHtml(name);
       var cls = "profile-chip" + (isActive ? " active" : "");
-      var ttl = isActive ? "Active profile — already loaded" : "Switch to profile: " + name;
+      var ttl = isActive ? "This project is open below" : "Open this saved project: " + name;
       html += '<button type="button" class="' + cls + '" title="' + escapeHtml(ttl) + '"'
             + ' onclick="switchToProfileByIndex(' + i + ')">' + nameEsc + '</button>';
     }
     row.innerHTML = html;
+    // With nothing saved, a new user sees no row, and a line that says what saving is for.
+    var nothingSaved = profilesState.profiles.length === 1 && profilesState.profiles[0].name === "Default";
+    showEl("saved-row", !nothingSaved);
+    showEl("save-hint", nothingSaved);
+    fitSavedRow();
+  }
+  function showEl(id, on) { var el = document.getElementById(id); if (el) el.style.display = on ? "" : "none"; }
+
+  // A line of tags more or fewer, or the row came or went: the window follows.
+  var tagsHeight = -1;
+  function fitSavedRow() {
+    var row = document.getElementById("profile-chips");
+    if (!row || row.offsetHeight === undefined || row.offsetHeight === tagsHeight) return;
+    tagsHeight = row.offsetHeight;
+    autoSizeToContent();
   }
 
   function switchToProfileByIndex(idx) {
@@ -1259,12 +1261,13 @@
 
   function saveProfileAs() {
     clearError();
-    var name = "";
-    try { name = window.prompt("Save current settings as a new profile.\nProfile name:", ""); } catch (e) {}
+    var name = "", folderName = pathBoxValue().replace(/[\\\/]+$/, "").replace(/^.*[\\\/]/, "");   // the folder's own name
+    if (/:$/.test(folderName) || findProfile(folderName) >= 0) folderName = "";
+    try { name = window.prompt("Name this project.\nNext time, one click brings back its folder and all these choices.", folderName); } catch (e) {}
     if (name === null || name === undefined) return;
     name = ("" + name).replace(/^\s+|\s+$/g, "");
-    if (!name) { showError("Profile name cannot be empty."); return; }
-    if (findProfile(name) >= 0) { showError("A profile named \"" + name + "\" already exists."); return; }
+    if (!name) { showError("The project needs a name."); return; }
+    if (findProfile(name) >= 0) { showError("A project named \"" + name + "\" is already saved."); return; }
     var p = defaultProfileObj(name);
     captureDialogToProfile(p, true);
     profilesState.profiles.push(p);
@@ -1282,11 +1285,11 @@
     if (idx < 0) return;
     var oldName = profilesState.profiles[idx].name;
     var newName = "";
-    try { newName = window.prompt("Rename profile \"" + oldName + "\" to:", oldName); } catch (e) {}
+    try { newName = window.prompt("Rename \"" + oldName + "\" to:", oldName); } catch (e) {}
     if (newName === null || newName === undefined) return;
     newName = ("" + newName).replace(/^\s+|\s+$/g, "");
     if (!newName || newName === oldName) return;
-    if (findProfile(newName) >= 0) { showError("A profile named \"" + newName + "\" already exists."); return; }
+    if (findProfile(newName) >= 0) { showError("A project named \"" + newName + "\" is already saved."); return; }
     // Default saves its folder at launch, a named profile does not: the folder
     // in the box goes with the new name now, or it would be lost.
     if (oldName === "Default") profilesState.profiles[idx].folder = pathBoxValue();
@@ -1305,11 +1308,11 @@
     if (idx < 0) return;
     var name = profilesState.profiles[idx].name;
     if (name === "Default") {
-      showError("The Default profile cannot be deleted (it auto-rebuilds on next launch).");
+      showError("Default can't be removed: it keeps the folder of your last launch.");
       return;
     }
     var ok = false;
-    try { ok = window.confirm("Delete profile \"" + name + "\"? This cannot be undone."); } catch (e) {}
+    try { ok = window.confirm("Remove \"" + name + "\" from your saved projects?\nIts folder and its files stay where they are."); } catch (e) {}
     if (!ok) return;
     profilesState.profiles.splice(idx, 1);
     if (profilesState.profiles.length === 0) {
@@ -1670,9 +1673,10 @@
       if (p && p.focus) p.focus();
       // Defer the GitHub check so the picker renders first; the sync
       // WinHttp call can briefly block the UI thread on slow links.
-      try { window.setTimeout(checkForUpdate, 100); } catch (_) {}
-      // Populate the sound controls after first render (cold-distro safe).
-      try { window.setTimeout(initSoundControls, 140); } catch (_) {}
+      // After the window got its size (webview shim, 200 ms): until then the page would stay frozen in a corner.
+      try { window.setTimeout(checkForUpdate, 600); } catch (_) {}
+      // Wake Ubuntu for the launch, without waiting for it: a sleeping one takes seconds.
+      try { window.setTimeout(function () { wshShell.Run("wsl.exe -d " + SND_DISTRO + " -- true", 0, false); }, 700); } catch (_) {}
     } catch (e) {
       try { showError("init error: " + (e.message || e.description || e)); } catch (_) {}
     }
@@ -1682,45 +1686,27 @@
 </head>
 <body onload="init()">
   <div id="update-banner" class="update-banner"></div>
-  <div class="profile-bar">
-    <span class="lbl">Profile:</span>
-    <span id="profile-chips" class="profile-chip-row"></span>
-    <button type="button" onclick="saveProfileAs()" title="Save current settings as a new profile">+ New</button>
-    <button type="button" onclick="renameProfile()" title="Rename the current profile">Rename</button>
-    <button type="button" onclick="deleteProfile()" title="Delete the current profile (Default cannot be deleted)">Delete</button>
-    <span class="status" id="profile-status"></span>
-  </div>
 
-  <h1>Pick a folder for Kivun Terminal</h1>
-  <p class="hint">
-    Choose <b>one</b> of the two options below, optionally tune the Claude flags + startup commands, then click <b>Launch Kivun Terminal</b>.
-    Switch <b>Profile</b> at the top to load a saved combo (folder, model, flags, startup commands, env vars).
-  </p>
-
+  <!-- docs/specs/PICKER.md: which folder, how Claude works -->
   <div class="option">
-    <div class="opt-label"><span class="opt-num">1</span> Type or paste a Windows path:</div>
+    <div class="opt-label"><span class="opt-num">1</span> Choose your project folder <span class="why">Claude works on the files in this folder.</span><span id="profile-status"></span></div>
+    <div id="saved-row" class="profile-bar" style="display:none">
+      <span class="lbl">Saved projects:</span>
+      <span id="profile-chips" class="profile-chip-row"></span>
+      <span class="profile-actions">
+        <button type="button" onclick="renameProfile()" title="Give the chosen project another name">Rename</button>
+        <button type="button" onclick="deleteProfile()" title="Take the chosen project off this list. Its folder and its files stay where they are.">Remove</button>
+      </span>
+    </div>
     <div class="path-row">
       <input type="text" id="path" onkeydown="return onKey(event)" oninput="updateFolderSaveButton()" onkeyup="updateFolderSaveButton()" placeholder="C:\Users\you\Documents\MyProject" />
-      <button type="button" id="save-folder-btn" style="display:none" onclick="saveFolderToProfile()" title="Make this folder the profile's folder">Save folder</button>
+      <button type="button" id="save-folder-btn" style="display:none" onclick="saveFolderToProfile()" title="Make this folder the project's folder">Save folder</button>
+      <button type="button" class="browse" onclick="browseFolder()" title="Pick the folder from a list">Browse...</button>
     </div>
   </div>
 
-  <div class="or-sep"><span>OR</span></div>
-
   <div class="option">
-    <div class="opt-label"><span class="opt-num">2</span> Pick a folder from the Windows folder tree:</div>
-    <button type="button" class="browse" onclick="browseFolder()">Browse Folder Tree...</button>
-  </div>
-
-  <button type="button" id="advanced-toggle" class="advanced-toggle" title="Click to expand: model, conversation flags, startup slash commands, environment variables" onclick="toggleAdvanced()">
-    <span class="arrow">▶</span>
-    <span>Advanced options</span>
-    <span class="sub">— click to show model, flags, startup slash commands, env vars</span>
-  </button>
-  <div id="advanced-body" class="advanced-body">
-
-  <div class="option" style="margin-top:12px">
-    <div class="opt-label"><span class="opt-num">3</span> Claude flags (optional):</div>
+    <div class="opt-label"><span class="opt-num">2</span> Choose how Claude works <span class="why">Ready for most work. Change only what you want.</span></div>
     <div class="flag-grid">
 
       <div class="lbl">Model:</div>
@@ -1737,6 +1723,19 @@
         <label><input type="radio" name="flag-conv" value="--continue" onclick="updateFlagPreview()" /> Continue last</label>
         <label><input type="radio" name="flag-conv" value="--resume" onclick="updateFlagPreview()" /> Pick from history</label>
       </div>
+    </div>
+  </div>
+
+  <button type="button" id="advanced-toggle" class="advanced-toggle" title="Click to expand: quick options and custom flags, startup slash commands, environment variables, sounds, terminal color, WSL memory limit" onclick="toggleAdvanced()">
+    <span class="arrow">▶</span>
+    <span>Advanced options</span>
+    <span class="sub">— quick options, startup commands, sounds, terminal color, memory limit, and more</span>
+  </button>
+  <div id="advanced-body" class="advanced-body">
+
+  <div class="option" style="margin-top:12px">
+    <div class="opt-label"><span class="opt-num">3</span> Quick options and custom flags (optional):</div>
+    <div class="flag-grid">
 
       <div class="lbl">Quick options:</div>
       <div class="chip-row">
@@ -1786,7 +1785,7 @@
     <div class="env-row">
       <textarea id="env-vars" rows="3" onkeyup="updateFlagPreview()" placeholder="KEY=VAL, one per line. Lines starting with # are ignored.&#10;e.g.&#10;ANTHROPIC_API_KEY=sk-ant-...&#10;DEBUG=1"></textarea>
     </div>
-    <div class="flag-help">Per-profile environment variables passed into the Claude session. Values are masked in the preview by default for screenshot safety — click <b>👁 show values</b> above to reveal.</div>
+    <div class="flag-help">Environment variables of this project, passed into the Claude session. Values are masked in the preview by default for screenshot safety — click <b>👁 show values</b> above to reveal.</div>
   </div>
 
   <div class="option" style="margin-top:12px">
@@ -1821,7 +1820,7 @@
         </div>
       </div>
     </div>
-    <div class="flag-help" id="sound-help" style="display:none">These are <b>global</b> settings (inside WSL): one switch for <b>every project, folder, and window</b> (not per-project, not per-profile). Turning <b>Sounds: Off</b> here silences <b>all</b> alerts everywhere, takes effect immediately (no restart), and stays off across updates until you turn it back on. Note: playing sound from WSL needs WSLg/PulseAudio, so the <b>Test</b> button may be silent on some machines even though the settings still take effect.</div>
+    <div class="flag-help" id="sound-help" style="display:none">These are <b>global</b> settings (inside WSL): one switch for <b>every project, folder, and window</b> (not per project). Turning <b>Sounds: Off</b> here silences <b>all</b> alerts everywhere, takes effect immediately (no restart), and stays off across updates until you turn it back on. Note: playing sound from WSL needs WSLg/PulseAudio, so the <b>Test</b> button may be silent on some machines even though the settings still take effect.</div>
   </div>
 
   <div class="option" style="margin-top:12px">
@@ -1859,15 +1858,21 @@
     <div class="flag-help">Kivun runs a small Linux system (WSL2) that can hold a lot of RAM. Set a cap (e.g. <b>3</b>) to keep it in check, or leave blank for no limit. Saved to your <code>.wslconfig</code>. It takes effect only <b>after WSL fully restarts</b> - close all Kivun/WSL windows, or restart your PC. Kivun will not restart WSL for you.</div>
   </div>
 
+  <div class="config-row">
+    <button type="button" class="config" onclick="editConfig()" title="Open config.txt in Notepad for advanced settings (language, theme, BiDi tunables)">Open config.txt (advanced)</button>
+  </div>
+
   </div><!-- /advanced-body -->
 
+  <div id="launch-dock" class="launch-dock">
   <div class="actions">
-    <button type="button" class="config" onclick="editConfig()" title="Open config.txt in Notepad for advanced settings (language, theme, BiDi tunables)">Open config.txt (advanced)</button>
+    <button type="button" id="save-project-btn" onclick="saveProfileAs()" title="Keeps this folder and all the choices under a name of your own">☆ Save as a project...</button>
+    <p class="err" id="err"></p><span id="save-hint" class="save-hint">Next time, one click brings all of this back.</span>
     <div class="right">
       <button type="button" class="cancel" onclick="cancel()">Cancel</button>
-      <button type="button" class="primary ok" onclick="ok()">Launch Kivun Terminal</button>
+      <button type="button" class="primary ok" id="launch-btn" onclick="ok()">Launch Kivun Terminal</button>
     </div>
   </div>
-  <p class="err" id="err"></p>
+  </div><!-- /launch-dock -->
 </body>
 </html>

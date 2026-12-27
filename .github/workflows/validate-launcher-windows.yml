@@ -2987,6 +2987,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Measure the picker's page in a hidden Chrome (docs/specs/PICKER.md)
+        shell: bash
+        run: node tools/test-picker-view.js
+
       - name: Build KivunPicker.exe
         shell: bash
         run: dotnet build picker-app/KivunPicker.csproj -c Release -nologo

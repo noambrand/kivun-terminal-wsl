@@ -3,6 +3,18 @@
 All notable changes to Kivun Terminal are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.12.0] - 2026-12-27
+
+- The window asks two things, in the order a new user can answer them: **1 Choose your project folder** and
+  **2 Choose how Claude works** (the model and the conversation). One line beside each title says why it is there.
+- Profiles are called **saved projects**. **Save as a project...** stands beside Launch and offers the folder's name; a new
+  user sees no list until the first one is saved. **Remove** takes a project off the list, and its folder and files stay.
+  The profiles you saved are all there.
+- The window is as tall as its content, and **Launch**, **Cancel** and an error message stay in view on a small screen and
+  with **Advanced options** open. Its bottom no longer goes behind the taskbar.
+- The window opens without waiting for Ubuntu. The sound settings are read when **Advanced options** opens.
+- **Open config.txt** is at the end of **Advanced options**. The window's title is "Kivun Terminal".
+
 ## [1.11.0] - 2026-12-24
 
 - Claude Code's colors fit the Kivun background: a light theme on a light background, a dark

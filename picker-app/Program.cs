@@ -67,7 +67,7 @@ namespace LaunchpadPicker
             _bridge = new HostBridge(this);
             _startPage = "https://" + VirtualHost + "/" + page;
 
-            Text = "Kivun Terminal - Pick Folder";
+            Text = "Kivun Terminal";
             try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             FormBorderStyle = FormBorderStyle.FixedDialog; // BORDER="dialog"
             MaximizeBox = false;                            // MAXIMIZEBUTTON="no"

@@ -78,7 +78,7 @@ Choose Kivun Terminal only when one of these is a must:
 | **Copying right-to-left text** | `/copy` copies Claude's last reply as clean text | Mouse copy keeps the right order |
 | **Live status bar** | Model, context, tokens, session and weekly limits with a countdown and the exact day and hour of each reset, your plan and the Claude Code version | Model, context, tokens, session and weekly limits with a countdown and the exact day and hour of each reset, your plan and the Claude Code version |
 | **Voice alerts** | 5 alerts, regular or funny, in 11 voices | 4 alerts, regular or funny, in one voice |
-| **Folder picker, named profiles, terminal color, right-click "Open with…"** | ✅ | ✅ |
+| **Folder picker, saved projects, terminal color, right-click "Open with…"** | ✅ | ✅ |
 | **Work continues by itself after a usage limit resets** | ✅ Claude Code does it | ✅ Claude Code does it |
 
 **[Get Launchpad CLI →](https://github.com/noambrand/Launchpad-CLI)**
@@ -94,11 +94,11 @@ Choose Kivun Terminal only when one of these is a must:
 ## What's included out of the box
 
 <p align="center">
-  <img src="assets/picker.png" alt="Kivun Terminal folder picker (v1.4.8) - folder selection up top, an Advanced options toggle that hides model / flags / startup slash-commands / env-vars by default, and a yellow 'Update available' banner that checks GitHub Releases on launch and offers a one-click Download button" width="780">
+  <img src="assets/picker.png" alt="The Kivun Terminal window. Step 1, Choose your project folder: saved projects, a path box and Browse. Step 2, Choose how Claude works: the model and the conversation. Then Advanced options, Save as a project, Cancel and Launch Kivun Terminal" width="780">
 </p>
 
-- **🆕 Named profiles (v1.4.0+)** - save folder + model + flags + startup slash-commands + environment variables per project. The chip row at the top of the picker lets you switch between profiles in one click; the active profile is highlighted blue. A profile keeps its folder when you launch another folder once; the **Save folder** button beside the path box changes it. Per-profile env vars (`ANTHROPIC_API_KEY`, `DEBUG`, custom `MCP_*`, …) are propagated through `WSLENV` on Windows / `export` on Linux so they reach the Claude Code session. Values are masked in the resolved-command preview by default for screenshot safety; click `👁 show values` to reveal.
-- **Folder picker dialog** on the desktop shortcut (screenshot above) - browse the folder tree **or** type/paste a Windows path, plus inline radio-button model selection (Opus / Sonnet / Haiku), one-click **Quick options** (Respond in Hebrew, Plan first, Auto, High / Extra high / Max effort, Auto-accept file edits, Read-only, etc.), and a textarea for startup slash commands like `/voicemode:converse`.
+- **Saved projects** - **Save as a project...** beside Launch keeps the folder, the model, the conversation choice, the flags, the startup slash-commands and the environment variables under a name of your own. From then on the project stands at the top of the window, and one click brings all of it back. A project keeps its folder when you launch another folder once; the **Save folder** button beside the path box changes it. A project's env vars (`ANTHROPIC_API_KEY`, `DEBUG`, custom `MCP_*`, …) are propagated through `WSLENV` on Windows / `export` on Linux so they reach the Claude Code session. Values are masked in the resolved-command preview by default for screenshot safety; click `👁 show values` to reveal.
+- **A window that asks two things**, opened by the desktop shortcut (screenshot above) - **1** your project folder (click **Browse...**, or type or paste its path) and **2** how Claude works (Opus / Sonnet / Haiku; start fresh, continue the last conversation or pick an earlier one). Under **Advanced options**: one-click **Quick options** (Respond in Hebrew, Plan first, Auto, High / Extra high / Max effort, Auto-accept file edits, Read-only, etc.), and a textarea for startup slash commands like `/voicemode:converse`.
 - **Right-click "Open with Kivun Terminal"** on any folder in File Explorer - launches straight into that folder, skipping the picker.
 - **Live two-line statusline** at the bottom of every Claude Code session - model, context %, tokens of the main conversation and of its helper agents, session duration, 5-hour / 7-day usage with a countdown and the exact day and hour of each reset, your plan and the Claude Code version.
 - **Choose your terminal background color** for Konsole, right in the folder picker's **Advanced options** (or via `TERMINAL_COLOR=` in the config). Light-blue Kivun (`#C8E6FF`) on by default; switch to `dark`, `black`, `white`, `default` (your emulator's own theme), or any custom hex like `#1e1e2e`. Text color is picked automatically for readability. **Apply now** shows a color change in a new tab (Ctrl+Shift+T) right away; otherwise it applies on your next launch.
@@ -231,7 +231,7 @@ recordings stay. Full how-to in `sounds/README.md`.
 ### Turn all voice alerts off (one global switch)
 
 The on/off setting is **global** — a single switch for **every project, every folder, and
-every window**. It is **not** per-project and not per-profile. Turning it off silences
+every window**. It is **not** per project. Turning it off silences
 **all** of it: the four alerts *and* the repeat reminder.
 
 Two ways to do it, no commands needed:
@@ -439,7 +439,7 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 | **העתקת טקסט מימין לשמאל** | `/copy` מעתיק את התשובה האחרונה של Claude כטקסט נקי | העתקה בעכבר שומרת על הסדר הנכון |
 | **שורת סטטוס חיה** | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור והיום והשעה המדויקים של כל איפוס, התוכנית שלכם וגרסת Claude Code | מודל, קונטקסט, טוקנים, מגבלות Session ו-Weekly עם ספירה לאחור והיום והשעה המדויקים של כל איפוס, התוכנית שלכם וגרסת Claude Code |
 | **התראות קוליות** | 5 התראות, רגילות או מצחיקות, ב-11 קולות | 4 התראות, רגילות או מצחיקות, בקול אחד |
-| **בחירת תיקייה, פרופילים בעלי שם, צבע הטרמינל, "Open with" בקליק ימני** | ✅ | ✅ |
+| **בחירת תיקייה, פרויקטים שמורים, צבע הטרמינל, "Open with" בקליק ימני** | ✅ | ✅ |
 | **העבודה ממשיכה לבד אחרי שמגבלת השימוש מתאפסת** | ✅ Claude Code עושה זאת | ✅ Claude Code עושה זאת |
 
 **[להורדת Launchpad CLI ←](https://github.com/noambrand/Launchpad-CLI#%D7%A2%D7%91%D7%A8%D7%99%D7%AA)**
@@ -466,8 +466,8 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 - ✅ פרופיל Konsole בצבעי Kivun (תכלת בהיר, נעים לעין)
 - ✅ סטטוסליין חי בתחתית המסך (מודל פעיל, אחוז קונטקסט, מגבלות שימוש)
 - ✅ קיצור דרך לשולחן העבודה + תפריט קליק ימני על תיקיות
-- ✅ Folder picker - דיאלוג אחד: עיון בעץ התיקיות או הקלדה/הדבקה של נתיב באותו חלון, וכפתורי **Quick options** לבחירות נפוצות (Respond in Hebrew, Plan first, Auto, Max effort ועוד)
-- 🆕 <strong>פרופילים בעלי שם לפי פרויקט</strong> (v1.4.0) - שמירת תיקייה + מודל + flags + פקודות slash + משתני סביבה לכל פרויקט. שורת הצ'יפים בראש החלון מאפשרת מעבר בין פרופילים בקליק אחד; הפרופיל הפעיל מודגש בכחול. הפעלה חד-פעמית בתיקייה אחרת לא משנה את התיקייה של הפרופיל. מחליפים אותה בכפתור <code>Save folder</code> שליד שדה הנתיב. משתני הסביבה לכל פרופיל (כמו <code>ANTHROPIC_API_KEY</code>) עוברים דרך <code>WSLENV</code> ל-WSL ומגיעים ל-Claude Code. ערכים מוסתרים בתצוגה כברירת מחדל - בטוח לצילום מסך.
+- ✅ חלון פתיחה ששואל שני דברים: באיזו תיקייה קלוד יעבוד (לוחצים על **Browse...** או מדביקים נתיב), ואיך הוא יעבוד (מודל ושיחה). תחת **Advanced options** יש כפתורי **Quick options** לבחירות נפוצות (Respond in Hebrew, Plan first, Auto, Max effort ועוד)
+- ✅ <strong>פרויקטים שמורים</strong> - הכפתור <code>Save as a project...</code> שומר בשם שתבחרו את התיקייה, המודל, השיחה, ה-flags, פקודות ה-slash ומשתני הסביבה. בפעם הבאה לחיצה אחת בראש החלון מחזירה הכול. הפעלה חד-פעמית בתיקייה אחרת לא משנה את התיקייה של הפרויקט. מחליפים אותה בכפתור <code>Save folder</code> שליד שדה הנתיב. משתני הסביבה של כל פרויקט (כמו <code>ANTHROPIC_API_KEY</code>) עוברים דרך <code>WSLENV</code> ל-WSL ומגיעים ל-Claude Code. ערכים מוסתרים בתצוגה כברירת מחדל - בטוח לצילום מסך.
 - ✅ Alt+Shift להחלפה בין עברית לאנגלית בתוך הטרמינל
 - ✅ נתמך על Windows ו-Linux (apt/dnf/pacman/zypper). תמיכת macOS הוסרה ב-v1.2.4 - ראו <a href="mac/README.md"><code>mac/README.md</code></a>
 
@@ -583,7 +583,7 @@ The surfaces (generic browser DOM, Claude.ai web UI, VS Code / IDE webview, Micr
 #### כיבוי כל ההתראות הקוליות (מתג אחד, גלובלי)
 
 הגדרת ההדלקה/כיבוי היא **גלובלית**: מתג אחד לכל הפרויקטים, כל התיקיות וכל החלונות. זו
-**אינה** הגדרה נפרדת לכל פרויקט ולא לכל פרופיל. כיבוי משתיק את **הכול**: ארבע ההתראות וגם
+**אינה** הגדרה נפרדת לכל פרויקט. כיבוי משתיק את **הכול**: ארבע ההתראות וגם
 התזכורת החוזרת. שתי דרכים, בלי שום פקודה:
 
 1. **מתוך הפיקר של המשגר:** פותחים את המשגר של Kivun, פותחים **Advanced options →
