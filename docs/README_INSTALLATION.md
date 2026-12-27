@@ -1,4 +1,4 @@
-# Kivun Terminal v1.5.18 - Full Installation Guide
+# Kivun Terminal v1.12.0 - Full Installation Guide
 
 ## System Requirements
 
@@ -58,7 +58,7 @@ If WSL was just installed and Windows asks you to **reboot**, reboot, then run t
 
 Three ways to start:
 
-- **Desktop shortcut** - double-click `Kivun Terminal`. Opens a folder picker dialog: type/paste a Windows path or browse the tree, then click **Launch Kivun Terminal**. Cancel falls back to `%USERPROFILE%`. The same dialog has an **Open config.txt (advanced)** button that opens `config.txt` for editing.
+- **Desktop shortcut** - double-click `Kivun Terminal`. Opens a window that asks two things: your project folder (click **Browse...**, or type or paste its path) and how Claude works. Then click **Launch Kivun Terminal**. Cancel falls back to `%USERPROFILE%`. Under **Advanced options**, the **Open config.txt (advanced)** button opens `config.txt` for editing.
 - **Right-click a folder** - choose *Open with Kivun Terminal* (if you enabled this component). Opens in that folder.
 - **From CMD** - `"%LOCALAPPDATA%\Kivun-WSL\kivun-terminal.bat" "C:\path\to\project"`.
 

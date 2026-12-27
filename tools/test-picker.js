@@ -17,15 +17,15 @@ function openPicker(o) {
   o = o || {};
   const files = {
     [CFG]: 'RESPONSE_LANGUAGE=hebrew\r\nCLAUDE_FLAGS=\r\nTERMINAL_COLOR=kivun\r\n',
-    [PROFILES]: JSON.stringify({ version: 1, active: o.active || 'Work', profiles: [profile('Default', 'C:\\A'), profile('Work', 'C:\\B')] }),
+    [PROFILES]: JSON.stringify({ version: 1, active: o.active || 'Work', profiles: [profile('Default', 'C:\\A')].concat(o.nothingSaved ? [] : [Object.assign(profile('Work', 'C:\\B'), o.work)]) }),
   };
   const env = { LOCALAPPDATA: 'C:\\LAD', USERPROFILE: 'C:\\Users\\u' };
   if (o.distro !== undefined) env.DISTRO = o.distro;
-  const p = { files, runs: [], browse: null, prompt: null, closed: false };
+  const p = { files, runs: [], waits: [], timers: [], asked: [], browse: null, prompt: null, closed: false };
   const objects = {
     'WScript.Shell': () => ({
       ExpandEnvironmentStrings: s => s.replace(/%(\w+)%/g, (all, k) => (k in env ? env[k] : all)),
-      Run: cmd => { p.runs.push(cmd); return 0; },
+      Run: (cmd, style, wait) => { p.runs.push(cmd); if (wait) p.waits.push(cmd); return 0; },
     }),
     'Scripting.FileSystemObject': () => ({
       FileExists: f => f in files, FolderExists: () => true, CreateFolder: () => {}, DeleteFile: f => { delete files[f]; },
@@ -44,8 +44,8 @@ function openPicker(o) {
       set(t, k, v) { if (k === 'checked' && v) radios[t.group].forEach(r => { r.checked = false; }); t[k] = v; return true; },
     }));
   const window = {
-    __APP_DIR__: 'C:\\App', screen: { availWidth: 1920, availHeight: 1040 }, resizeTo() {}, moveTo() {}, setTimeout() {},
-    prompt: () => p.prompt, confirm: () => true, close: () => { p.closed = true; },
+    __APP_DIR__: 'C:\\App', screen: { availWidth: 1920, availHeight: 1040 }, resizeTo() {}, moveTo() {}, setTimeout: (fn, ms) => { p.timers.push({ fn, ms }); },
+    prompt: (text, suggestion) => { p.asked.push([text, suggestion]); return p.prompt; }, confirm: text => { p.asked.push([text]); return true; }, close: () => { p.closed = true; },
   };
   const ctx = vm.createContext({
     window, setTimeout() {}, ActiveXObject: function (id) { return objects[id](); },
@@ -139,6 +139,76 @@ test('renaming a named profile keeps its folder, and Save folder still offers th
   assert.ok(p.saveShown());
 });
 
+// ---------------------------------------------------------------- what the window asks (docs/specs/PICKER.md)
+
+const TOP = PAGE.slice(PAGE.indexOf('<body'), PAGE.indexOf('id="advanced-toggle"')), ADV = PAGE.slice(PAGE.indexOf('id="advanced-body"'), PAGE.indexOf('<!-- /advanced-body -->'));
+const titles = html => [...html.matchAll(/<span class="opt-num">(\d+)<\/span>\s*([^<:]+)/g)].map(m => m[1] + ' ' + m[2].replace(' (optional)', '').trim());
+
+test('two steps in view, each says why; the rest under Advanced options, numbered on', () => {
+  assert.deepStrictEqual(titles(TOP), ['1 Choose your project folder', '2 Choose how Claude works']);
+  assert.deepStrictEqual([...TOP.matchAll(/<span class="why">([^<]+)</g)].map(m => m[1]), ['Claude works on the files in this folder.', 'Ready for most work. Change only what you want.']);
+  assert.ok(TOP.includes('name="flag-model"') && TOP.includes('name="flag-conv"'), 'the model and the conversation are in step 2');
+  assert.deepStrictEqual(titles(ADV).map(x => x[0]).join(''), '345678');
+  assert.ok(ADV.includes('editConfig()') && ADV.includes('id="chip-plan"') && ADV.includes('id="flag-custom"'));
+});
+
+test('a new user sees no list of projects; Save as a project offers the folder name and brings the list', () => {
+  const p = openPicker({ nothingSaved: true, active: 'Default' });
+  assert.strictEqual(p.el('saved-row').style.display, 'none');
+  assert.strictEqual(p.el('save-hint').style.display, '');
+  p.type('C:\\Work\\Monthly reports\\');
+  p.prompt = 'reports';
+  p.ctx.saveProfileAs();
+  assert.strictEqual(p.asked[0][1], 'Monthly reports');
+  assert.strictEqual(p.saved('reports').folder, 'C:\\Work\\Monthly reports\\');
+  assert.strictEqual(p.el('saved-row').style.display, '');
+  assert.strictEqual(p.el('save-hint').style.display, 'none');
+});
+
+test('Remove says the files stay, never removes Default, and after the last one the list is gone', () => {
+  const p = openPicker();
+  p.ctx.deleteProfile();
+  assert.match(p.asked[0][0], /Work[\s\S]*folder and its files stay/);
+  assert.strictEqual(p.saved('Work'), undefined);
+  assert.strictEqual(p.el('saved-row').style.display, 'none');
+  p.ctx.deleteProfile();
+  assert.match(p.el('err').innerText, /^Default can't be removed/);
+  assert.strictEqual(p.asked.length, 1);
+});
+
+test('Advanced options starts closed; a project brings its model and conversation into step 2', () => {
+  const p = openPicker({ work: { model: 'sonnet', conv: '--continue', customFlags: '--verbose' } });
+  assert.doesNotMatch(p.el('advanced-body').className, /open/);
+  assert.strictEqual(p.ctx.getRadioValue('flag-model'), 'sonnet');
+  assert.strictEqual(p.ctx.getRadioValue('flag-conv'), '--continue');
+});
+
+test('opening the window wakes Ubuntu without waiting; its sound settings are read when Advanced options first opens', () => {
+  const p = openPicker({ distro: 'Ubuntu-24.04' });
+  assert.ok(p.timers.every(x => x.ms >= 500), 'nothing slow starts before the window has its size');
+  for (const x of p.timers.splice(0)) if (x.fn.name !== 'checkForUpdate') x.fn();
+  assert.deepStrictEqual(p.waits, []);
+  assert.deepStrictEqual(p.runs, ['wsl.exe -d Ubuntu-24.04 -- true']);
+  p.ctx.toggleAdvanced();
+  p.timers.splice(0).forEach(x => x.fn());
+  assert.strictEqual(p.waits.length, 1);
+  assert.match(p.waits[0], /sounds\/config\.json/);
+  p.ctx.toggleAdvanced(); p.ctx.toggleAdvanced();
+  p.timers.splice(0).forEach(x => x.fn());
+  assert.strictEqual(p.waits.length, 1, 'once');
+});
+
+test('nothing the person reads says "profile", and the window is titled Kivun Terminal', () => {
+  const page = PAGE.slice(PAGE.indexOf('<body')).replace(/<!--[\s\S]*?-->/g, '');
+  const texts = [...page.matchAll(/>([^<]+)</g)].map(m => m[1]).concat([...page.matchAll(/(?:title|placeholder)="([^"]*)"/g)].map(m => m[1]));
+  assert.deepStrictEqual(texts.filter(x => /profile/i.test(x)), []);
+  assert.doesNotMatch(openPicker().el('profile-chips').innerHTML.replace(/class="[^"]*"|onclick="[^"]*"/g, ''), /profile/i);
+  assert.match(PAGE, /<title>Kivun Terminal<\/title>/);
+  assert.match(fs.readFileSync(path.join(REPO, 'picker-app', 'Program.cs'), 'utf8'), /Text = "Kivun Terminal";/);
+  const exe = fs.readFileSync(path.join(REPO, 'payload', 'KivunPicker.exe'));
+  assert.ok(!exe.includes(Buffer.from('Kivun Terminal - Pick Folder', 'utf16le')), 'the shipped program has the new title');
+});
+
 // ---------------------------------------------------------------- quick options
 
 test('Plan first, Auto, Extra high and Max replace the earlier mode or effort', () => {
@@ -181,10 +251,10 @@ test('Test Sounds plays the four alerts by name', () => {
 // ---------------------------------------------------------------- window size at 125% and 150%
 
 // The shim in a stand-in page. hostScale = what the host multiplies by (1 = it reads 96 DPI).
-function shimPage(dpr, hostScale, laidOut) {
+function shimPage(dpr, hostScale, laidOut, lag) {
   const calls = [], timers = [];
-  const win = { devicePixelRatio: dpr, innerHeight: 0, setTimeout: fn => timers.push(fn) };
-  const host = { SizeAndCenter: (w, h) => { calls.push([w, h]); if (laidOut !== false) win.innerHeight = Math.round(h * hostScale / dpr); } };
+  const win = { devicePixelRatio: dpr, innerWidth: 0, innerHeight: 0, setTimeout: fn => timers.push(fn) };
+  const host = { SizeAndCenter: (w, h) => { calls.push([w, h]); if (laidOut !== false && !(lag && calls.length > 1)) { win.innerWidth = Math.round(w * hostScale / dpr); win.innerHeight = Math.round(h * hostScale / dpr); } } };
   win.window = win;
   win.chrome = { webview: { hostObjects: { sync: { host } } } };
   vm.runInContext(fs.readFileSync(SHIM, 'utf8'), vm.createContext({ window: win, chrome: win.chrome }));
@@ -213,9 +283,15 @@ test('a page with no height yet decides at the next resize', () => {
   const p = shimPage(1.25, 1, false);
   p.win.resizeTo(1040, 690); p.tick();
   assert.deepStrictEqual(p.calls, [[1040, 690]]);
-  p.win.innerHeight = 552;
+  p.win.innerWidth = 832; p.win.innerHeight = 552;
   p.win.resizeTo(1040, 690); p.tick();
   assert.deepStrictEqual(p.calls[2], [1300, 863]);
+});
+
+test('the scale is found while the page still shows an earlier height', () => {
+  const p = shimPage(1.25, 1, true, true);
+  p.win.resizeTo(1040, 690); p.win.resizeTo(1040, 500); p.tick();
+  assert.deepStrictEqual(p.calls[2], [1300, 625]);
 });
 
 test('both copies of webview-shim.js are the same file', () => {

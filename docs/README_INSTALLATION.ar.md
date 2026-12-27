@@ -58,7 +58,7 @@ wsl --status
 
 تلات طرق:
 
-- **Desktop shortcut** — اضغط دبل-كليك على `Kivun Terminal`. بيفتح dialog لاختيار مجلّد: اكتب/الصق Windows path أو تصفّح الشجرة، وبعدين اضغط **Launch Kivun Terminal**. الإلغاء بيرجع لـ `%USERPROFILE%`. نفس الـ dialog فيه زر **Open config.txt (advanced)** بيفتح `config.txt` للتعديل.
+- **Desktop shortcut** — اضغط دبل-كليك على `Kivun Terminal`. بيفتح dialog لاختيار مجلّد: اكتب/الصق Windows path أو تصفّح الشجرة، وبعدين اضغط **Launch Kivun Terminal**. الإلغاء بيرجع لـ `%USERPROFILE%`. تحت **Advanced options** في زر **Open config.txt (advanced)** بيفتح `config.txt` للتعديل.
 - **كبسة يمين على مجلّد** — اختار *Open with Kivun Terminal* (إذا فعّلت هاد الكومبوننت). بيفتح بهداك المجلّد.
 - **من CMD** — `"%LOCALAPPDATA%\Kivun-WSL\kivun-terminal.bat" "C:\path\to\project"`.
 
